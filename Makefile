@@ -1,14 +1,17 @@
-HEADERS = $(shell find . -maxdepth 2 -name "*.h" ! -path "*/.*")
-#(wildcard lexer/*.h data_types/*.h ./*.h)
-SOURCES = $(shell find . -maxdepth 2 -name "*.c" ! -path "*/.*")
-#(wildcard lexer/*.c data_types/*.c ./*.c)
+HEADERS := $(shell find ./src -maxdepth 2 -name "*.h" ! -path "*/.*")
+SOURCES := $(shell find ./src -maxdepth 2 -name "*.c" ! -path "*/.*")
 OBJECTS = $(SOURCES:.c=.o)
-DIRS = $(shell find . -type d ! -path "*/.*")
+DIRS := $(shell find . -type d ! -path "*/.*")
+
+LEXERDEPS = ./src/lexer/tokens.o ./src/lexer/b_minor_lexer.o ./src/lexer/b_minor_flex.o
 
 TARGET = b_minor
 
+CRITERION_CFLAGS = $(shell pkg-config --cflags criterion)
+CRITERION_LIBS = $(shell pkg-config --libs criterion)
+
 CC = gcc
-CFLAGS = -g -fdiagnostics-color=always -Wall -std=c2x $(addprefix -I,$(DIRS))
+CFLAGS = -g -fdiagnostics-color=always -Wall -std=gnu23 $(addprefix -I,$(DIRS))
 
 .PHONY = all clean
 
@@ -17,8 +20,14 @@ all: b_minor
 $(TARGET): $(OBJECTS)
 	$(CC) $(CFLAGS) -o $@ $(OBJECTS)
 
-%.o: %.c $(HEADERS)
+test: test_lex
+
+test_lex: $(LEXERDEPS) ./test/test_lex.c
+	$(CC) $(CFLAGS) $(CRITERION_(CFLAGS) -o ./test/test_lex $^ $(CRITERION_LIBS)
+
+/%.o: %.c $(HEADERS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+
 clean:
-	rm -f $(OBJECTS) $(TARGET)
+	rm -f $(OBJECTS) $(TARGET) ./test/test_lex

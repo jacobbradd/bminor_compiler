@@ -139,35 +139,15 @@ static const int expr_lbp[] = {
     TOKEN_INEQUALITY_PREC
 };
 
-void advance_token();
-void parser_fail_print(const char * err, ...);
+void parser_fail_print(const char *, ...);
+
 bool is_literal(lex_token_t l);
 
-
-lex_token_t peek_token(){
-    return input->token;
-}
-
-lex_token_t  peek_next_token(){
-    if(input->next == 0){
-        advance_token();
-        input = input->prev;
-    }
-    return input->next->token;
-}
-
-void expect_token(lex_token_t token){
-    if(peek_token() != token){
-        parser_fail_print("Expected %s but got %s.\n", token_to_string[token], token_to_string[peek_token()] );
-    }
-}
-
-struct Token *consume_token(lex_token_t token){
-    expect_token(token);
-    struct Token *res = input;
-    advance_token();
-    return res;
-}
+lex_token_t peek_token();
+lex_token_t  peek_next_token();
+void expect_token(lex_token_t token);
+struct Token *consume_token(lex_token_t token);
+void advance_token();
 
 /*
  * PRATT PARSER START
@@ -373,12 +353,33 @@ struct ast_expr *parse_expression(int right_binding_power){
 
 
 
+/* Token manip */
+lex_token_t peek_token(){
+    return input->token;
+}
 
+lex_token_t  peek_next_token(){
+    if(input->next == 0){
+        advance_token();
+        input = input->prev;
+    }
+    return input->next->token;
+}
 
+void expect_token(lex_token_t token){
+    if(peek_token() != token){
+        parser_fail_print("Expected %s but got %s.\n", token_to_string[token], token_to_string[peek_token()] );
+    }
+}
 
+struct Token *consume_token(lex_token_t token){
+    expect_token(token);
+    struct Token *res = input;
+    advance_token();
+    return res;
+}
 
-
-
+/* */
 void advance_token(){
     if(input && input->next){
         input = input->next;
@@ -387,14 +388,15 @@ void advance_token(){
         unsigned sz;
         int val_intermediate = 0;
         lex_token_t val = 0;
+        /* read standard token */
         if(fscanf(stream, " %03d %07d ",&val_intermediate, &sz) != 2){
-            printf("Another reading fail.\n");
+            perror("failed to read stream");
             exit(1);
         }
         val = (lex_token_t) val_intermediate;
         next_token->token = val;
 
-        //Handle strings and chars (unclip them)
+        /* Handle strings and chars (unclip them) */
         if(val == TOKEN_LIT_STRING || val == TOKEN_LIT_CHAR){
             sz -= 2;
             fgetc(stream);
@@ -405,11 +407,11 @@ void advance_token(){
             printf("Reading fail. That's my bad.\n");
             exit(1);
         }
-        //Handle strings and chars (unclip them)
         if(val == TOKEN_LIT_STRING || val == TOKEN_LIT_CHAR){
             fgetc(stream);
         }
-        while(fgetc(stream) != '\n'){} //newline
+        
+        while(fgetc(stream) != '\n'){} /*empty lines*/
 
         next_token->text = next_line;
         if(input){
@@ -423,37 +425,6 @@ void advance_token(){
         printf("Advance: %s with text %s\n", token_to_string[input->token], input->text);
 #endif
     }
-}
-
-void parser_fail_print(const char * err, ...){
-    va_list args;
-    va_start(args, err);
-    fprintf(stderr, "Parser fail: ");
-    vfprintf(stderr, err, args);
-    fprintf(stderr, "Last 10 tokens:\n");
-    auto old_input = input;
-    for(int i = 0; i < 11 && input != 0 && input->prev != 0; i++){
-        input = input->prev;
-    }
-    while(input != old_input){
-        fprintf(stderr, "Token: %s. Text: %s.\n", token_to_string[input->token], input->text);
-        input = input->next;
-    }
-    fprintf(stderr, "Token: %s. Text: %s.\n", token_to_string[input->token], input->text);
-    fprintf(stderr, "Together:\n");
-    old_input = input;
-    for(int i = 0; i < 11 && input != 0 && input->prev != 0; i++){
-        input = input->prev;
-    }
-    while(input != old_input){
-        fprintf(stderr, "%s ", input->text);
-        if(input->token == TOKEN_SEMICOLON){
-            fprintf(stderr, "\n");
-        }
-        input = input->next;
-    }
-    fprintf(stderr, "\x1b[31m%s\x1b[0m\n", input->text);
-    exit(1);
 }
 
 
@@ -768,7 +739,7 @@ struct ast_decl *parse_decl(){
 struct ast_decl *parse_program(FILE *fp){
     stream = fp;
     input = 0; //null
-    advance_token(); //like feeding the tape
+    advance_token();
     struct ast_decl *ans = 0;
     struct ast_decl *goer = 0;
     while(input->token != TOKEN_EOF){
@@ -781,4 +752,39 @@ struct ast_decl *parse_program(FILE *fp){
         }
     }
     return ans;
+}
+
+
+
+
+
+void parser_fail_print(const char * err, ...){
+    va_list args;
+    va_start(args, err);
+    fprintf(stderr, "Parser fail: ");
+    vfprintf(stderr, err, args);
+    fprintf(stderr, "Last 10 tokens:\n");
+    auto old_input = input;
+    for(int i = 0; i < 11 && input != 0 && input->prev != 0; i++){
+        input = input->prev;
+    }
+    while(input != old_input){
+        fprintf(stderr, "Token: %s. Text: %s.\n", token_to_string[input->token], input->text);
+        input = input->next;
+    }
+    fprintf(stderr, "Token: %s. Text: %s.\n", token_to_string[input->token], input->text);
+    fprintf(stderr, "Together:\n");
+    old_input = input;
+    for(int i = 0; i < 11 && input != 0 && input->prev != 0; i++){
+        input = input->prev;
+    }
+    while(input != old_input){
+        fprintf(stderr, "%s ", input->text);
+        if(input->token == TOKEN_SEMICOLON){
+            fprintf(stderr, "\n");
+        }
+        input = input->next;
+    }
+    fprintf(stderr, "\x1b[31m%s\x1b[0m\n", input->text);
+    exit(1);
 }

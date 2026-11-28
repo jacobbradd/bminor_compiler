@@ -1,18 +1,22 @@
 /*
  * ast.h
  *
- * An AST structure for B-minor as described in the lecture notes book.
+ * An AST structure for B-minor as outlined in Introduction to Compilers and Language Design by Douglas Thain.
  *
- * Defines structs for the program AST. We can define a program as a (linked) list of declarations.
- * A declaration consists of an id (name) and type (to make a variable), and optionally an expression, or a statement (list) if assigned to a function.
+ * Defines structs for the program AST.
+ * Basic hierarchy: program -> declaration -> statement -> expression
  *
- * A statement can consist of many things, but can be a a declaration, an expression, a code block of statements, an if/else code blocks, a for block, etc.
+ * A program is a linked list of declarations.
+ * A declaration is a variable or function declaration. The function "value" is a statement - the code block.
+ * A statement can consist of many things: declarations, expressions, other statements, if/else code blocks, for blocks, etc.
  *
  * An expression can be a function call, a return, arithmetic/logical expressions, literals or variables, assignments, etc.
- * An expression is just a binary AST, which at its core consists of a value (this is the usual expression AST).
+ * An expression is just an expression (binary) AST, which at its core holds a literal value.
  *
- * Note that `for` consists of 3 expressions with a code block, and `if/else` consists of 1 expression with up to 2 code blocks.
- * Therefore, a "statement" can consist of a declaration, up to 3 expressions, and up to 2 statements, as well as pointing to the next statement.
+ * Notes: 
+ *  `for` consists of 3 expressions and a code block
+ *  `if/else` consists of 1 expression with up to 2 code blocks
+ * So, a "statement" can consist of a declaration, up to 3 expressions, and up to 2 statements.
  *
  * A type consists of the type itself (as an enum), and a potential subttype for arrays, and a parameter list for functions.
  * Function calling: will express as a tree of arguments (like a linked list but worse).
@@ -87,13 +91,14 @@ struct ast_decl{
 
 struct ast_vtype{
     vtype_kind_t kind;
-    unsigned arr_sz; //for arrays
+    unsigned arr_sz;
     unsigned arr_stride;
     struct ast_vtype *subtype;
     struct ast_param_list *args;
 };
 
-struct ast_param_list{ //a linked list of variable prototypes
+/* linked list for function params */
+struct ast_param_list{
     char *name;
     struct ast_vtype *type;
     struct ast_param_list *next;
@@ -102,12 +107,12 @@ struct ast_param_list{ //a linked list of variable prototypes
 struct ast_stmt{
     stmt_kind_t kind;
     struct ast_decl *decl;
-    struct ast_expr *init_expr; //for for loops
+    struct ast_expr *init_expr;
     struct ast_expr *main_expr;
-    struct ast_expr *next_expr; //for for loops
+    struct ast_expr *next_expr; 
     struct ast_stmt *main_code;
     struct ast_stmt *else_code;
-    struct ast_stmt *next_stmt; //linked list
+    struct ast_stmt *next_stmt;
 };
 
 

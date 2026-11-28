@@ -1,6 +1,6 @@
-#line 1 "b_minor_flex.c"
+#line 2 "b_minor_flex.c"
 
-#line 3 "b_minor_flex.c"
+#line 4 "b_minor_flex.c"
 
 #define  YY_INT_ALIGNED short int
 
@@ -362,23 +362,24 @@ struct yy_trans_info
 	flex_int32_t yy_verify;
 	flex_int32_t yy_nxt;
 	};
-static const flex_int16_t yy_accept[139] =
+static const flex_int16_t yy_accept[143] =
     {   0,
         0,    0,   54,   52,   21,   21,   21,   41,   52,   42,
        35,   52,   22,   23,   33,   31,   29,   32,   34,   17,
        17,   30,   28,   43,   49,   45,   20,   26,   27,   36,
        20,   20,   20,   20,   20,   20,   20,   20,   20,   20,
        20,   20,   24,   37,   25,   38,   21,   51,    0,   18,
-        0,   39,    0,    0,   47,   48,    0,    1,   17,   44,
-       50,   46,   20,   20,   20,   20,   20,   20,   20,   20,
-        9,   20,   20,   20,   20,   20,   20,   20,   40,    0,
-        0,   19,    0,    0,    0,    0,    0,    0,    1,   17,
-        0,   20,   20,   20,   20,   20,    7,   20,   10,   20,
+        0,   39,    0,    0,   47,   48,    0,    1,   17,    0,
+       44,   50,   46,   20,   20,   20,   20,   20,   20,   20,
+       20,    9,   20,   20,   20,   20,   20,   20,   20,   40,
+        0,    0,   19,    0,    0,    0,    0,    0,    0,    1,
+       17,    0,   17,   20,   20,   20,   20,   20,    7,   20,
 
-       20,   20,   20,   20,   20,    0,    0,    0,    0,    0,
-        0,    1,   20,    3,    4,    5,   20,   20,   20,   20,
-       20,   14,   15,   20,    0,    2,    6,   20,   11,   20,
-       20,   16,   20,   12,   13,   20,    8,    0
+       10,   20,   20,   20,   20,   20,   20,    0,    0,    0,
+        0,    0,    0,    1,   17,    0,   20,    3,    4,    5,
+       20,   20,   20,   20,   20,   14,   15,   20,    0,    2,
+        6,   20,   11,   20,   20,   16,   20,   12,   13,   20,
+        8,    0
     } ;
 
 static const YY_CHAR yy_ec[256] =
@@ -423,82 +424,85 @@ static const YY_CHAR yy_meta[56] =
         4,    1,    1,    1,    1
     } ;
 
-static const flex_int16_t yy_base[145] =
+static const flex_int16_t yy_base[149] =
     {   0,
-        0,    0,  233,  234,  234,  234,  229,  207,   50,  234,
-      222,  201,  234,  234,  234,  215,  234,  212,   45,  234,
-       45,  234,  234,  202,  201,  200,    0,  234,  234,  234,
-      178,  179,  182,  179,   26,   29,  174,  182,  170,  171,
-      172,  175,  234,  160,  234,  234,  234,  234,   53,  234,
-       76,  234,  203,  118,  234,  234,   56,    0,   69,  234,
-      234,  234,    0,  166,  167,  177,  162,  166,  161,  163,
-        0,  157,  163,  155,  156,  152,  153,  146,  234,   73,
-       97,  234,  176,   58,   88,   68,  107,  116,    0,  121,
-      125,  149,  137,  132,  140,  129,    0,  137,    0,  124,
+        0,    0,  254,  255,  255,  255,  250,  228,   50,  255,
+      243,  222,  255,  255,  255,  236,  255,  233,   45,  255,
+       45,  255,  255,  223,  222,  221,    0,  255,  255,  255,
+      199,  200,  203,  200,   26,   29,  195,  203,  191,  192,
+      193,  196,  255,  181,  255,  255,  255,  255,   53,  255,
+       76,  255,  224,  118,  255,  255,   56,    0,   69,   79,
+      255,  255,  255,    0,  187,  188,  198,  183,  187,  182,
+      184,    0,  178,  178,  164,  165,  158,  163,  162,  255,
+       73,   97,  255,  192,  111,  122,   63,  130,   68,    0,
+       88,  130,  139,  168,  158,  153,  161,  149,    0,  160,
 
-      113,  109,  112,  112,   92,  151,  102,  155,  122,  146,
-      150,  234,   80,    0,    0,    0,   93,   75,   70,   67,
-       60,    0,    0,   63,  155,    0,    0,   58,    0,   54,
-       46,    0,   40,    0,    0,   31,    0,  234,  179,  183,
-       66,  187,  191,  195
+        0,  146,  139,  133,  133,  133,  125,  126,  146,  158,
+      160,  167,  177,  255,  165,  173,  111,    0,    0,    0,
+      117,   91,   79,   77,   75,    0,    0,   76,  174,    0,
+        0,   71,    0,   60,   45,    0,   34,    0,    0,   31,
+        0,  255,  204,  208,   66,  212,  216,  220
     } ;
 
-static const flex_int16_t yy_def[145] =
+static const flex_int16_t yy_def[149] =
     {   0,
-      138,    1,  138,  138,  138,  138,  138,  138,  139,  138,
-      138,  140,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  141,  138,  138,  138,
-      141,  141,  141,  141,  141,  141,  141,  141,  141,  141,
-      141,  141,  138,  138,  138,  138,  138,  138,  139,  138,
-      138,  138,  138,  138,  138,  138,  142,  143,  138,  138,
-      138,  138,  141,  141,  141,  141,  141,  141,  141,  141,
-      141,  141,  141,  141,  141,  141,  141,  141,  138,  139,
-      139,  138,  138,  138,  138,  142,  142,  144,  143,  138,
-      138,  141,  141,  141,  141,  141,  141,  141,  141,  141,
+      142,    1,  142,  142,  142,  142,  142,  142,  143,  142,
+      142,  144,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  145,  142,  142,  142,
+      145,  145,  145,  145,  145,  145,  145,  145,  145,  145,
+      145,  145,  142,  142,  142,  142,  142,  142,  143,  142,
+      142,  142,  142,  142,  142,  142,  146,  147,  142,  142,
+      142,  142,  142,  145,  145,  145,  145,  145,  145,  145,
+      145,  145,  145,  145,  145,  145,  145,  145,  145,  142,
+      143,  143,  142,  142,  142,  142,  146,  146,  148,  147,
+      142,  142,  142,  145,  145,  145,  145,  145,  145,  145,
 
-      141,  141,  141,  141,  141,  139,  139,  138,  142,  142,
-      142,  138,  141,  141,  141,  141,  141,  141,  141,  141,
-      141,  141,  141,  141,  142,  141,  141,  141,  141,  141,
-      141,  141,  141,  141,  141,  141,  141,    0,  138,  138,
-      138,  138,  138,  138
+      145,  145,  145,  145,  145,  145,  145,  143,  143,  142,
+      146,  146,  146,  142,  142,  142,  145,  145,  145,  145,
+      145,  145,  145,  145,  145,  145,  145,  145,  146,  145,
+      145,  145,  145,  145,  145,  145,  145,  145,  145,  145,
+      145,    0,  142,  142,  142,  142,  142,  142
     } ;
 
-static const flex_int16_t yy_nxt[290] =
+static const flex_int16_t yy_nxt[311] =
     {   0,
         4,    5,    6,    7,    8,    9,   10,   11,   12,   13,
        14,   15,   16,   17,   18,   19,   20,   21,   21,   21,
        22,   23,   24,   25,   26,   27,   28,    4,   29,   30,
        27,   31,   32,   33,   27,   34,   35,   27,   27,   36,
        27,   27,   27,   37,   38,   39,   40,   27,   41,   42,
-       27,   43,   44,   45,   46,   50,   57,   68,   50,   87,
-       58,   59,   59,   59,   59,   71,   82,   88,   69,   63,
-       72,   87,  137,   70,  108,  108,  108,   51,   50,   88,
-       51,   49,  136,  135,   49,   90,   90,   90,   90,  106,
-      106,  106,   80,   80,   81,  134,   82,  133,  132,   91,
+       27,   43,   44,   45,   46,   50,   57,   69,   50,   88,
+       58,   59,   59,   59,   59,   72,   88,   89,   70,   64,
+       73,  113,  141,   71,   89,   60,  140,   51,   50,   89,
+       51,   49,  139,  114,   49,   91,   91,   91,   91,  108,
+      108,  108,   81,   81,   82,   93,   93,   93,   93,   92,
 
-       51,  131,   50,   49,   83,   83,   83,   50,   49,  109,
-       87,  130,   49,  107,  107,  107,  129,   49,   88,  111,
-       49,  128,   49,   83,   51,   87,   83,   88,  127,   51,
-      126,  112,  124,   88,   84,   84,   85,   90,   90,   90,
-       90,   90,   90,   90,   90,   83,  123,  122,  121,   87,
-       83,   91,  125,   87,   83,   91,   50,   88,   87,   83,
-      120,   88,   83,   82,   83,  119,   88,  107,  107,  107,
-      118,   83,   83,   83,  117,  116,  115,  114,   51,   49,
-      113,   49,   49,   53,   82,  105,   53,   86,   86,   86,
-       86,   89,  104,   89,   89,  110,  110,  110,  110,  103,
+       51,  138,   50,   49,   91,   91,   91,   91,   49,   60,
+      137,  136,   49,  109,  109,  109,  135,   49,   92,   83,
+       49,  134,   49,   84,   51,  133,   84,  110,  110,  110,
+       83,   50,  111,   88,   85,   85,   86,  132,   84,   84,
+       84,   89,  109,  109,  109,   84,   91,   91,   91,   91,
+       84,   50,  131,   51,   84,  115,  115,  115,  115,   84,
+       92,  130,   84,   88,   84,  128,   83,  127,  126,  116,
+       88,   89,  125,   51,   84,   84,   84,   88,   89,  129,
+       88,  115,  115,  115,  115,   89,  124,  123,   89,  115,
+      115,  115,  115,  122,  121,  116,  120,  119,  118,  117,
 
-      102,  101,  100,   99,   98,   97,   96,   95,   94,   93,
-       92,   82,   79,   78,   77,   76,   75,   74,   73,   67,
-       66,   65,   64,   62,   61,   60,   56,   55,   54,   52,
-       48,   47,  138,    3,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138
+       83,  107,  106,  116,   49,  105,   49,   49,   53,  104,
+      103,   53,   87,   87,   87,   87,   90,  102,   90,   90,
+      112,  112,  112,  112,  101,  100,   99,   98,   97,   96,
+       95,   94,   83,   80,   79,   78,   77,   76,   75,   74,
+       68,   67,   66,   65,   63,   62,   61,   56,   55,   54,
+       52,   48,   47,  142,    3,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142
     } ;
 
-static const flex_int16_t yy_chk[290] =
+static const flex_int16_t yy_chk[311] =
     {   0,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
@@ -506,31 +510,34 @@ static const flex_int16_t yy_chk[290] =
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    1,    1,    1,    1,    1,
         1,    1,    1,    1,    1,    9,   19,   35,   49,   57,
-       19,   21,   21,   21,   21,   36,   84,   57,   35,  141,
-       36,   86,  136,   35,   84,   84,   84,    9,   80,   86,
-       49,   51,  133,  131,   51,   59,   59,   59,   59,   80,
-       80,   80,   51,   51,   51,  130,   85,  128,  124,   59,
+       19,   21,   21,   21,   21,   36,   87,   57,   35,  145,
+       36,   89,  140,   35,   87,   21,  137,    9,   81,   89,
+       49,   51,  135,   89,   51,   59,   59,   59,   59,   81,
+       81,   81,   51,   51,   51,   60,   60,   60,   60,   59,
 
-       80,  121,   81,   51,   85,   85,   85,  107,   51,   87,
-       87,  120,   51,   81,   81,   81,  119,   51,   87,   88,
-       51,  118,   51,   54,   81,  109,   54,   88,  117,  107,
-      113,   88,  105,  109,   54,   54,   54,   90,   90,   90,
-       90,   91,   91,   91,   91,   54,  104,  103,  102,  110,
-       54,   90,  111,  111,   54,   91,  106,  110,  125,   54,
-      101,  111,   54,  108,   54,  100,  125,  106,  106,  106,
-       98,  108,  108,  108,   96,   95,   94,   93,  106,  139,
-       92,  139,  139,  140,   83,   78,  140,  142,  142,  142,
-      142,  143,   77,  143,  143,  144,  144,  144,  144,   76,
+       81,  134,   82,   51,   91,   91,   91,   91,   51,   60,
+      132,  128,   51,   82,   82,   82,  125,   51,   91,   85,
+       51,  124,   51,   54,   82,  123,   54,   85,   85,   85,
+       86,  108,   88,   88,   54,   54,   54,  122,   86,   86,
+       86,   88,  108,  108,  108,   54,   92,   92,   92,   92,
+       54,  109,  121,  108,   54,   93,   93,   93,   93,   54,
+       92,  117,   54,  111,   54,  107,  110,  106,  105,   93,
+      112,  111,  104,  109,  110,  110,  110,  129,  112,  113,
+      113,  115,  115,  115,  115,  129,  103,  102,  113,  116,
+      116,  116,  116,  100,   98,  115,   97,   96,   95,   94,
 
-       75,   74,   73,   72,   70,   69,   68,   67,   66,   65,
-       64,   53,   44,   42,   41,   40,   39,   38,   37,   34,
-       33,   32,   31,   26,   25,   24,   18,   16,   12,   11,
-        8,    7,    3,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138,  138,
-      138,  138,  138,  138,  138,  138,  138,  138,  138
+       84,   79,   78,  116,  143,   77,  143,  143,  144,   76,
+       75,  144,  146,  146,  146,  146,  147,   74,  147,  147,
+      148,  148,  148,  148,   73,   71,   70,   69,   68,   67,
+       66,   65,   53,   44,   42,   41,   40,   39,   38,   37,
+       34,   33,   32,   31,   26,   25,   24,   18,   16,   12,
+       11,    8,    7,    3,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142,
+
+      142,  142,  142,  142,  142,  142,  142,  142,  142,  142
     } ;
 
 static yy_state_type yy_last_accepting_state;
@@ -550,15 +557,14 @@ char *yytext;
 #line 1 "b_minor_tokens.flex"
 #line 3 "b_minor_tokens.flex"
 #include "tokens.h"
-#line 553 "b_minor_flex.c"
-/* Defining a goddamn integer */
-/*                                  |{NZDIGIT}{UNDERSCORES}{DIGITS}*/
-/*Input char means no \n or \r*/
-/* Defining a goddamn string */
-/* Defining a goddamn identifier */
-/* Defining comments */
-/* Operators (to make life easier) */
 #line 561 "b_minor_flex.c"
+/* Integer literal */
+/* Character literal (no \n or \r)*/
+/* String literal */
+/* Identifier */
+/* Comments: traditional and line comments */
+/* Operators (unused approach to simplify things) */
+#line 568 "b_minor_flex.c"
 
 #define INITIAL 0
 
@@ -775,9 +781,9 @@ YY_DECL
 		}
 
 	{
-#line 51 "b_minor_tokens.flex"
+#line 50 "b_minor_tokens.flex"
 
-#line 780 "b_minor_flex.c"
+#line 787 "b_minor_flex.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -804,13 +810,13 @@ yy_match:
 			while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 				{
 				yy_current_state = (int) yy_def[yy_current_state];
-				if ( yy_current_state >= 139 )
+				if ( yy_current_state >= 143 )
 					yy_c = yy_meta[yy_c];
 				}
 			yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
 			++yy_cp;
 			}
-		while ( yy_base[yy_current_state] != 234 );
+		while ( yy_base[yy_current_state] != 255 );
 
 yy_find_action:
 		yy_act = yy_accept[yy_current_state];
@@ -837,271 +843,271 @@ do_action:	/* This label is used only to access EOF actions. */
 case 1:
 /* rule 1 can match eol */
 YY_RULE_SETUP
-#line 52 "b_minor_tokens.flex"
+#line 51 "b_minor_tokens.flex"
 {}
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 53 "b_minor_tokens.flex"
+#line 52 "b_minor_tokens.flex"
 {return TOKEN_KW_ARRAY;}
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 54 "b_minor_tokens.flex"
+#line 53 "b_minor_tokens.flex"
 {return TOKEN_KW_BOOL;}
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 55 "b_minor_tokens.flex"
+#line 54 "b_minor_tokens.flex"
 {return TOKEN_KW_CHAR;}
 	YY_BREAK
 case 5:
 YY_RULE_SETUP
-#line 56 "b_minor_tokens.flex"
+#line 55 "b_minor_tokens.flex"
 {return TOKEN_KW_ELSE;}
 	YY_BREAK
 case 6:
 YY_RULE_SETUP
-#line 57 "b_minor_tokens.flex"
+#line 56 "b_minor_tokens.flex"
 {return TOKEN_LIT_FALSE;}
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 58 "b_minor_tokens.flex"
+#line 57 "b_minor_tokens.flex"
 {return TOKEN_KW_FOR;}
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 59 "b_minor_tokens.flex"
+#line 58 "b_minor_tokens.flex"
 {return TOKEN_KW_FUNCTION;}
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 60 "b_minor_tokens.flex"
+#line 59 "b_minor_tokens.flex"
 {return TOKEN_KW_IF;}
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 61 "b_minor_tokens.flex"
+#line 60 "b_minor_tokens.flex"
 {return TOKEN_KW_INT;}
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 62 "b_minor_tokens.flex"
+#line 61 "b_minor_tokens.flex"
 {return TOKEN_KW_PRINT;}
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 63 "b_minor_tokens.flex"
+#line 62 "b_minor_tokens.flex"
 {return TOKEN_KW_RETURN;}
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 64 "b_minor_tokens.flex"
+#line 63 "b_minor_tokens.flex"
 {return TOKEN_KW_STRING;}
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 65 "b_minor_tokens.flex"
+#line 64 "b_minor_tokens.flex"
 {return TOKEN_LIT_TRUE;}
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 66 "b_minor_tokens.flex"
+#line 65 "b_minor_tokens.flex"
 {return TOKEN_KW_VOID;}
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 67 "b_minor_tokens.flex"
+#line 66 "b_minor_tokens.flex"
 {return TOKEN_KW_WHILE;}
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 68 "b_minor_tokens.flex"
+#line 67 "b_minor_tokens.flex"
 {return TOKEN_LIT_INT;}
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 69 "b_minor_tokens.flex"
+#line 68 "b_minor_tokens.flex"
 {return TOKEN_LIT_STRING;}
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 70 "b_minor_tokens.flex"
+#line 69 "b_minor_tokens.flex"
 {return TOKEN_LIT_CHAR;}
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 71 "b_minor_tokens.flex"
+#line 70 "b_minor_tokens.flex"
 {return TOKEN_ID;}
 	YY_BREAK
 case 21:
 /* rule 21 can match eol */
 YY_RULE_SETUP
-#line 72 "b_minor_tokens.flex"
+#line 71 "b_minor_tokens.flex"
 {}
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 73 "b_minor_tokens.flex"
+#line 72 "b_minor_tokens.flex"
 {return TOKEN_LPAREN;}
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 74 "b_minor_tokens.flex"
+#line 73 "b_minor_tokens.flex"
 {return TOKEN_RPAREN;}
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 75 "b_minor_tokens.flex"
+#line 74 "b_minor_tokens.flex"
 {return TOKEN_LBRACE;}
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 76 "b_minor_tokens.flex"
+#line 75 "b_minor_tokens.flex"
 {return TOKEN_RBRACE;}
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 77 "b_minor_tokens.flex"
+#line 76 "b_minor_tokens.flex"
 {return TOKEN_LBRACK;}
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 78 "b_minor_tokens.flex"
+#line 77 "b_minor_tokens.flex"
 {return TOKEN_RBRACK;}
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 79 "b_minor_tokens.flex"
+#line 78 "b_minor_tokens.flex"
 {return TOKEN_SEMICOLON;}
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
-#line 80 "b_minor_tokens.flex"
+#line 79 "b_minor_tokens.flex"
 {return TOKEN_COMMA;}
 	YY_BREAK
 case 30:
 YY_RULE_SETUP
-#line 81 "b_minor_tokens.flex"
+#line 80 "b_minor_tokens.flex"
 {return TOKEN_COLON;}
 	YY_BREAK
 case 31:
 YY_RULE_SETUP
-#line 82 "b_minor_tokens.flex"
+#line 81 "b_minor_tokens.flex"
 {return TOKEN_PLUS;}
 	YY_BREAK
 case 32:
 YY_RULE_SETUP
-#line 83 "b_minor_tokens.flex"
+#line 82 "b_minor_tokens.flex"
 {return TOKEN_MINUS;}
 	YY_BREAK
 case 33:
 YY_RULE_SETUP
-#line 84 "b_minor_tokens.flex"
+#line 83 "b_minor_tokens.flex"
 {return TOKEN_MULTIPLY;}
 	YY_BREAK
 case 34:
 YY_RULE_SETUP
-#line 85 "b_minor_tokens.flex"
+#line 84 "b_minor_tokens.flex"
 {return TOKEN_DIVIDE;}
 	YY_BREAK
 case 35:
 YY_RULE_SETUP
-#line 86 "b_minor_tokens.flex"
+#line 85 "b_minor_tokens.flex"
 {return TOKEN_BITAND;}
 	YY_BREAK
 case 36:
 YY_RULE_SETUP
-#line 87 "b_minor_tokens.flex"
+#line 86 "b_minor_tokens.flex"
 {return TOKEN_BITXOR;}
 	YY_BREAK
 case 37:
 YY_RULE_SETUP
-#line 88 "b_minor_tokens.flex"
+#line 87 "b_minor_tokens.flex"
 {return TOKEN_BITOR;}
 	YY_BREAK
 case 38:
 YY_RULE_SETUP
-#line 89 "b_minor_tokens.flex"
+#line 88 "b_minor_tokens.flex"
 {return TOKEN_BITNOT;}
 	YY_BREAK
 case 39:
 YY_RULE_SETUP
-#line 90 "b_minor_tokens.flex"
+#line 89 "b_minor_tokens.flex"
 {return TOKEN_LOGAND;}
 	YY_BREAK
 case 40:
 YY_RULE_SETUP
-#line 91 "b_minor_tokens.flex"
+#line 90 "b_minor_tokens.flex"
 {return TOKEN_LOGOR;}
 	YY_BREAK
 case 41:
 YY_RULE_SETUP
-#line 92 "b_minor_tokens.flex"
+#line 91 "b_minor_tokens.flex"
 {return TOKEN_LOGNOT;}
 	YY_BREAK
 case 42:
 YY_RULE_SETUP
-#line 93 "b_minor_tokens.flex"
+#line 92 "b_minor_tokens.flex"
 {return TOKEN_MOD;}
 	YY_BREAK
 case 43:
 YY_RULE_SETUP
-#line 94 "b_minor_tokens.flex"
+#line 93 "b_minor_tokens.flex"
 {return TOKEN_LESS;}
 	YY_BREAK
 case 44:
 YY_RULE_SETUP
-#line 95 "b_minor_tokens.flex"
+#line 94 "b_minor_tokens.flex"
 {return TOKEN_LEQ;}
 	YY_BREAK
 case 45:
 YY_RULE_SETUP
-#line 96 "b_minor_tokens.flex"
+#line 95 "b_minor_tokens.flex"
 {return TOKEN_GREATER;}
 	YY_BREAK
 case 46:
 YY_RULE_SETUP
-#line 97 "b_minor_tokens.flex"
+#line 96 "b_minor_tokens.flex"
 {return TOKEN_GEQ;}
 	YY_BREAK
 case 47:
 YY_RULE_SETUP
-#line 98 "b_minor_tokens.flex"
+#line 97 "b_minor_tokens.flex"
 {return TOKEN_INCREMENT;}
 	YY_BREAK
 case 48:
 YY_RULE_SETUP
-#line 99 "b_minor_tokens.flex"
+#line 98 "b_minor_tokens.flex"
 {return TOKEN_DECREMENT;}
 	YY_BREAK
 case 49:
 YY_RULE_SETUP
-#line 100 "b_minor_tokens.flex"
+#line 99 "b_minor_tokens.flex"
 {return TOKEN_EQUALS;}
 	YY_BREAK
 case 50:
 YY_RULE_SETUP
-#line 101 "b_minor_tokens.flex"
+#line 100 "b_minor_tokens.flex"
 {return TOKEN_EQUALITY;}
 	YY_BREAK
 case 51:
 YY_RULE_SETUP
-#line 102 "b_minor_tokens.flex"
+#line 101 "b_minor_tokens.flex"
 {return TOKEN_INEQUALITY;}
 	YY_BREAK
 case 52:
 YY_RULE_SETUP
-#line 103 "b_minor_tokens.flex"
+#line 102 "b_minor_tokens.flex"
 {}
 	YY_BREAK
 case 53:
 YY_RULE_SETUP
-#line 104 "b_minor_tokens.flex"
+#line 103 "b_minor_tokens.flex"
 ECHO;
 	YY_BREAK
-#line 1104 "b_minor_flex.c"
+#line 1111 "b_minor_flex.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -1398,7 +1404,7 @@ static int yy_get_next_buffer (void)
 		while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 			{
 			yy_current_state = (int) yy_def[yy_current_state];
-			if ( yy_current_state >= 139 )
+			if ( yy_current_state >= 143 )
 				yy_c = yy_meta[yy_c];
 			}
 		yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
@@ -1426,11 +1432,11 @@ static int yy_get_next_buffer (void)
 	while ( yy_chk[yy_base[yy_current_state] + yy_c] != yy_current_state )
 		{
 		yy_current_state = (int) yy_def[yy_current_state];
-		if ( yy_current_state >= 139 )
+		if ( yy_current_state >= 143 )
 			yy_c = yy_meta[yy_c];
 		}
 	yy_current_state = yy_nxt[yy_base[yy_current_state] + yy_c];
-	yy_is_jam = (yy_current_state == 138);
+	yy_is_jam = (yy_current_state == 142);
 
 		return yy_is_jam ? 0 : yy_current_state;
 }
@@ -2106,4 +2112,4 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 104 "b_minor_tokens.flex"
+#line 103 "b_minor_tokens.flex"

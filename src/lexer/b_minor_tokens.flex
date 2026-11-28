@@ -3,45 +3,44 @@
 #include "tokens.h"
 %}
 
-/* Defining a goddamn integer */
+/* Integer literal */
 NZDIGIT [1-9]
 DIGIT 0|{NZDIGIT}
 UNDERSCORES _+
 DIGITORUND \_|{DIGIT}
 DIGITSANDUND {DIGITORUND}+
 DIGITS {DIGIT}|{DIGIT}{DIGITSANDUND}?{DIGIT}
-DECIMALNUMERAL 0|{NZDIGIT}{DIGITS}?
-/*                                  |{NZDIGIT}{UNDERSCORES}{DIGITS}*/
+DECIMALNUMERAL 0|{NZDIGIT}{DIGITS}?|{NZDIGIT}{UNDERSCORES}{DIGITS}
 
 INTEGERLITERAL {DECIMALNUMERAL}
 
-/*Input char means no \n or \r*/
+/* Character literal (no \n or \r)*/
 LINETERM [\n\r]|\r\n
 SINGLECHAR [^\'\\\n\r]
 ESCAPESEQ \\b|\\t|\\n|\\f|\\r|\\\"|\\\'|\\\\|\\[0-7]|\\[0-7][0-7]|\\[0-3][0-7][0-7]
 CHARLITERAL \'{SINGLECHAR}\'|\'{ESCAPESEQ}\'
-/* Defining a goddamn string */
+
+/* String literal */
 STRINGCHAR [^\"\\\n\r]|{ESCAPESEQ}
 STRINGCHARS {STRINGCHAR}+
 STRINGLITERAL \"{STRINGCHARS}?\"
 
-/* Defining a goddamn identifier */
+/* Identifier */
 LETTER [a-zA-Z_]
-LETTERORDIGIGT {LETTER}|{DIGIT}
-IDENTIFIERCHARS {LETTER}{LETTERORDIGIGT}*
+LETTERORDIGIT {LETTER}|{DIGIT}
+IDENTIFIERCHARS {LETTER}{LETTERORDIGIT}*
 IDENTIFIER {IDENTIFIERCHARS}
 
-/* Defining comments */
-
+/* Comments: traditional and line comments */
 NOTSTAR [^\n\r\*]|{LINETERM}
 NOTSTARNOTSLASH [^\n\r\*\/]|{LINETERM}
-CHARSINLINE [^\n\r]+
 COMMTAIL ({NOTSTAR}*\*+{NOTSTARNOTSLASH})*{NOTSTAR}*\*+\/
 TRADCOMM \/\*{COMMTAIL}
+CHARSINLINE [^\n\r]+
 EOLCOMM \/\/{CHARSINLINE}?
 COMMENT {TRADCOMM}|{EOLCOMM}
 
-/* Operators (to make life easier) */
+/* Operators (unused approach to simplify things) */
 OPFIRSTLINE \=|\>|\<|\!|\~|\?
 OPSECONDLINE \=\=|\<\=|\>\=|\!\=|\&\&|\|\||\+\+|\-\-
 OPTHIRDLINE \+|\-|\*|\/|\&|\||\^|\%|\<\<|\>\>|\>\>\>

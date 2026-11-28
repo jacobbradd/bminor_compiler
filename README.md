@@ -1,4 +1,10 @@
-# B minor compiler
+
+## Updates
+
+- Added command line arguments so it is actually usable. One source file supported (no option), `-v` writes to stdout if each stage passes, `-o` specifies output of compilation, `-l` writes lexed tokens to stdout.
+- Added a few unit tests to the lexer.
+
+## B minor compiler
 
 This is a (non-optimising) compiler for the "toy" language "B minor", a language designed for introductory compiler creation while still being powerful enough to write serious programs. 
 This compiler began as a project on learning how to write a parser, and turned into writing a functional (but non-optimising) compiler. Of course, essentially being a hobby project, this was entirely human written.

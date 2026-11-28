@@ -2,7 +2,7 @@
 ## Updates
 
 - Added command line arguments so it is actually usable. One source file supported (no option), `-v` writes to stdout if each stage passes, `-o` specifies output of compilation, `-l` writes lexed tokens to stdout.
-- Added a few unit tests to the lexer.
+- Added a few unit tests to the lexer under `./test`; build with `make test`. Requires criterion: either build from [source](https://github.com/Snaipe/Criterion) or on Ubuntu use `apt install libcriterion-dev`.
 
 ## B minor compiler
 

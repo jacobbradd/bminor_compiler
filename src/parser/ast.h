@@ -9,7 +9,7 @@
  * A program is a linked list of declarations.
  * A declaration is a variable or function declaration. The function "value" is a statement - the code block.
  * A statement can consist of many things: declarations, expressions, other statements, if/else code blocks, for blocks, etc.
- *
+ * 
  * An expression can be a function call, a return, arithmetic/logical expressions, literals or variables, assignments, etc.
  * An expression is just an expression (binary) AST, which at its core holds a literal value.
  *
@@ -25,6 +25,9 @@
 #ifndef __AST_H
 #define __AST_H
 
+#include "arena.h"
+
+/* enums */
 typedef enum {
     VTYPE_BOOL,
     VTYPE_INT,
@@ -46,7 +49,7 @@ typedef enum {
     STMT_PRINT
 } stmt_kind_t;
 
-typedef enum { //ordered by high-to-low operator precedence
+typedef enum { /*ordered by high-to-low operator precedence*/
     EXPR_ARR_ACCESS,
     EXPR_FN_CALL,
     EXPR_INCREMENT,
@@ -72,7 +75,7 @@ typedef enum { //ordered by high-to-low operator precedence
     EXPR_OR,
     EXPR_ASSIGN,
     EXPR_FN_ARG,
-    EXPR_NAME, //this and below are "terminals"
+    EXPR_NAME,
     EXPR_LIT_BOOL,
     EXPR_LIT_INT,
     EXPR_LIT_CHAR,
@@ -80,7 +83,7 @@ typedef enum { //ordered by high-to-low operator precedence
     EXPR_ARR_MEMBER,
 } expr_kind_t;
 
-
+/* structs */
 struct ast_decl{
     char *id;
     struct ast_vtype *type;
@@ -91,13 +94,12 @@ struct ast_decl{
 
 struct ast_vtype{
     vtype_kind_t kind;
-    unsigned arr_sz;
-    unsigned arr_stride;
+    size_t arr_sz;
+    size_t arr_stride;
     struct ast_vtype *subtype;
     struct ast_param_list *args;
 };
 
-/* linked list for function params */
 struct ast_param_list{
     char *name;
     struct ast_vtype *type;
@@ -116,20 +118,23 @@ struct ast_stmt{
 };
 
 
-//it might be a good idea to add a vtype_kind_t to be populated by the typechecker
 struct ast_expr{
-    expr_kind_t kind; //the "value", or kind if name, integer, char or string
+    expr_kind_t kind;
     struct ast_expr *left;
     struct ast_expr *right;
-    struct ast_vtype *type; //the "type" of the expression: filled by sem_analyser
-    //int ershov; //new skill acquired: Ershov number
+    struct ast_vtype *type;
     union{
-        char * name; //if name
-        int lit_int; //if an integer or char
-        char * lit_string; //if a string
+        char * name;
+        int lit_int;
+        char * lit_string;
     };
 };
 
+
+/* interface */
+void ast_setup(struct mem_arena* _arena);
+
+/* ast_decl */
 struct ast_decl *create_ast_decl(
     char *id,
     struct ast_vtype *type,
@@ -138,15 +143,20 @@ struct ast_decl *create_ast_decl(
     struct ast_decl *next
 );
 
+/* ast_vtype */
 struct ast_vtype *create_ast_vtype_normal(vtype_kind_t kind);
-struct ast_vtype *create_ast_vtype_array(unsigned arr_sz, struct ast_vtype *subtype);
+struct ast_vtype *create_ast_vtype_array(size_t arr_sz, struct ast_vtype *subtype);
 struct ast_vtype *create_ast_vtype_fn(struct ast_vtype *ret_vtype, struct ast_param_list *args);
+struct ast_vtype * ast_vtype_copy(struct ast_vtype *type);
+bool vtype_match(struct ast_vtype *type1, struct ast_vtype *type2);
 
+/* ast_param_list */
 struct ast_param_list *create_param_arg(
     char *name,
     struct ast_vtype *type
 );
 
+/* ast_stmt */
 struct ast_stmt *create_stmt_decl(struct ast_decl *decl);
 struct ast_stmt *create_stmt_for(
     struct ast_expr *init_expr,
@@ -154,17 +164,22 @@ struct ast_stmt *create_stmt_for(
     struct ast_expr *next_expr,
     struct ast_stmt *main_code
 );
-
 struct ast_stmt *create_stmt_ifelse(
     struct ast_expr *main_expr,
     struct ast_stmt *main_code,
     struct ast_stmt *else_code
 );
-
 struct ast_stmt *create_stmt_expr(struct ast_expr *main_expr);
 struct ast_stmt *create_stmt_blck(struct ast_stmt *main_code);
+struct ast_stmt *create_stmt_return(struct ast_expr *main_expr);
+struct ast_stmt *create_stmt_empty_block();
+struct ast_stmt *create_stmt_print(struct ast_expr *main_expr);
 
-struct ast_expr *create_expr_op(expr_kind_t kind, struct ast_expr *left, struct ast_expr *right); //for typical operators
+/* ast_expr */
+struct ast_expr *create_expr_op(
+    expr_kind_t kind, 
+    struct ast_expr *left, 
+    struct ast_expr *right);
 struct ast_expr *create_expr_name(char *name);
 struct ast_expr *create_expr_lit_int(int lit);
 struct ast_expr *create_expr_lit_char(char lit);
@@ -175,12 +190,6 @@ struct ast_expr *create_expr_arr_access(struct ast_expr * acc_ind, struct ast_ex
 struct ast_expr *create_expr_fn_call(struct ast_expr *name, struct ast_expr *args);
 struct ast_expr *create_expr_fn_arg(struct ast_expr *arg_val, struct ast_expr *next_args);
 struct ast_expr *create_expr_arr_member(struct ast_expr *member);
-struct ast_stmt *create_stmt_return(struct ast_expr *main_expr);
-struct ast_stmt *create_stmt_empty_block();
-struct ast_stmt *create_stmt_print(struct ast_expr *main_expr);
-struct ast_vtype * ast_vtype_copy(struct ast_vtype *type);
-void ast_vtype_free(struct ast_vtype *type);
-bool vtype_match(struct ast_vtype *type1, struct ast_vtype *type2);
 
 #endif
 

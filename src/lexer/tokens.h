@@ -53,7 +53,8 @@ typedef enum lex_tokens{
     TOKEN_EQUALS,
     TOKEN_SEMICOLON,
     TOKEN_EQUALITY,
-    TOKEN_INEQUALITY
+    TOKEN_INEQUALITY,
+    TOKEN_NULL_ERROR
 } lex_token_t;
 
 extern char token_to_string[100][50];

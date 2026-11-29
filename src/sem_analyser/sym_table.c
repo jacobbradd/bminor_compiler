@@ -41,7 +41,7 @@ uint32_t _hash_fn(char *name, unsigned size){
 void _sym_list_resize(struct SymbolList *sl){
     int old_max = sl->max_sz;
     sl->max_sz *= 2;
-    struct Symbol* *new_world = calloc(sl->max_sz, sizeof(*(sl->sym_list)));
+    struct Symbol * *new_world = calloc(sl->max_sz, sizeof(*(sl->sym_list)));
     for(int i = 0; i < old_max; i++){
         if(sl->sym_list[i]){
             uint32_t lookup = _hash_fn(sl->sym_list[i]->name, sl->max_sz);
@@ -89,6 +89,7 @@ void sym_table_push(struct SymbolTable *st, struct SymbolList* sl){
 void sym_table_pop(struct SymbolTable *st){
     if(st->sz > 0){
         _sym_list_free(st->sym_stack[st->sz-1]);
+        st->sym_stack[st->sz-1] = NULL;
         st->sz--;
         if(st->sz == 1){
             st->reg_count = 0;

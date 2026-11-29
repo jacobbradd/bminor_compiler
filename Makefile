@@ -9,9 +9,9 @@ TARGET = b_minor
 
 CRITERION_CFLAGS = $(shell pkg-config --cflags criterion)
 CRITERION_LIBS = $(shell pkg-config --libs criterion)
-
+ASAN = -fsanitize=address
 CC = gcc
-CFLAGS = -g -fdiagnostics-color=always -Wall -std=gnu23 $(addprefix -I,$(DIRS))
+CFLAGS = -g $(ASAN) -fdiagnostics-color=always -Wall -std=gnu23 $(addprefix -I,$(DIRS))
 
 .PHONY = all clean
 

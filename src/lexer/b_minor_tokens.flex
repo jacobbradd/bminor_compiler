@@ -21,9 +21,11 @@ ESCAPESEQ \\b|\\t|\\n|\\f|\\r|\\\"|\\\'|\\\\|\\[0-7]|\\[0-7][0-7]|\\[0-3][0-7][0
 CHARLITERAL \'{SINGLECHAR}\'|\'{ESCAPESEQ}\'
 
 /* String literal */
-STRINGCHAR [^\"\\\n\r]|{ESCAPESEQ}
-STRINGCHARS {STRINGCHAR}+
-STRINGLITERAL \"{STRINGCHARS}?\"
+STRINGCHAR [^\"\\\n\r\x00]|{ESCAPESEQ}
+STRINGCHARS {STRINGCHAR}*
+STRINGLITERAL \"{STRINGCHARS}\"
+/* catch null bytes */
+BADSTRINGLIT \"{STRINGCHARS}\x00
 
 /* Identifier */
 LETTER [a-zA-Z_]
@@ -49,6 +51,8 @@ OPERATOR {OPFIRSTLINE}|{OPSECONDLINE}|{OPTHIRDLINE}|{OPFOURTHLINE}
 
 %%
 {COMMENT} {}
+{BADSTRINGLIT} {return TOKEN_NULL_ERROR;}
+\x00 {return TOKEN_NULL_ERROR;}
 array {return TOKEN_KW_ARRAY;}
 bool {return TOKEN_KW_BOOL;}
 char {return TOKEN_KW_CHAR;}

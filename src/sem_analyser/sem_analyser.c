@@ -93,14 +93,14 @@ void print_ast_expr(struct ast_expr *expr, bool to_error){
 
 }
 
+
+/*
+ * For now it just prints the expression; I'd like it to write the line and point of failure.
+ */
 void _report_failure(struct ast_expr *expr){
     fprintf(stderr, "Here's the expression that failed:\n");
     print_ast_expr(expr, true);
     fprintf(stderr, "\n");
-    //Now print the expression...
-    //What'd be better is if I kept track of the parent.
-    //Then I can scale up a couple layers and print a bigger error.
-    //(Of course, it's better to keep track of line data and print the whole source code line.)
 }
 
 
@@ -117,23 +117,21 @@ void _report_failure(struct ast_expr *expr){
 struct ast_vtype *sem_analyse_expr_arr_member(struct ast_expr *expr, struct SymbolTable *st){
     struct ast_vtype * res = 0;
     if(expr->left){
-        auto lt = sem_analyse_expr(expr->left, st);
+        struct ast_vtype *lt = sem_analyse_expr(expr->left, st);
         if(expr->right){
-            auto rt = sem_analyse_expr(expr->right, st);
+            struct ast_vtype *rt = sem_analyse_expr(expr->right, st);
             if(!vtype_match(lt, rt->subtype)){
                 sem_fail_print("Inconsistent array member types.");
             }
-            auto az = rt->arr_sz + 1;
-            ast_vtype_free(rt);
+            int az = rt->arr_sz + 1;
             res = create_ast_vtype_array(az, lt);
         }else{
             res = create_ast_vtype_array(1, lt);
         }
     }else{
         if(expr->right){
-            auto rt = sem_analyse_expr(expr->right, st);
-            auto az = rt->arr_sz + 1;
-            ast_vtype_free(rt);
+            struct ast_vtype * rt = sem_analyse_expr(expr->right, st);
+            int az = rt->arr_sz + 1;
             res = create_ast_vtype_array(az, 0);
         }else{
             res = create_ast_vtype_array(1, 0);
@@ -167,7 +165,6 @@ struct ast_vtype *sem_analyse_expr_fn_call(struct ast_expr *expr, struct SymbolT
             _report_failure(expr);
             sem_fail_print("Incorrect argument matching");
         }
-        ast_vtype_free(l);
         goer_args = goer_args->next;
         goer_call = goer_call->right;
     }
@@ -208,7 +205,6 @@ struct ast_vtype *sem_analyse_expr(struct ast_expr *expr, struct SymbolTable *st
         if(l->kind != VTYPE_INT){
             sem_fail_print("Trying to increment/decrement a non-integer variable.");
         }
-        ast_vtype_free(l);
         return create_ast_vtype_normal(VTYPE_INT);
     }
     if(expr->kind == EXPR_FN_CALL){
@@ -377,8 +373,6 @@ struct ast_vtype *sem_analyse_expr(struct ast_expr *expr, struct SymbolTable *st
             break;
     }
 
-    if(r) ast_vtype_free(r);
-    if(l) ast_vtype_free(l);
     expr->type = ast_vtype_copy(res);
     return res;
 }
@@ -392,11 +386,9 @@ void sem_analyse_stmt(struct ast_stmt *stmt, struct SymbolTable *st){
     }else if(stmt->kind == STMT_EXPR){
         if(stmt->main_expr){
             auto t = sem_analyse_expr(stmt->main_expr, st);
-            ast_vtype_free(t);
         }
     }else if(stmt->kind == STMT_IFELSE){
         auto t = sem_analyse_expr(stmt->main_expr, st);
-        ast_vtype_free(t);
         if(stmt->main_code) {
             sem_analyse_stmt(stmt->main_code, st);
         }
@@ -408,22 +400,18 @@ void sem_analyse_stmt(struct ast_stmt *stmt, struct SymbolTable *st){
         sem_analyse_stmt(stmt->main_code, st);
         sym_table_pop(st);
     }else if(stmt->kind == STMT_FOR){
-        struct SymbolList *sl = create_sym_list();
-        sym_table_push(st, sl);
+        sym_table_enter(st);
         if(stmt->init_expr){
             auto t = sem_analyse_expr(stmt->init_expr, st);
-            ast_vtype_free(t);
         }
         if(stmt->main_expr){
             auto t = sem_analyse_expr(stmt->main_expr, st);
             if(t->kind != VTYPE_BOOL){
                 sem_fail_print("For loop middle expression is not a boolean.");
             }
-            ast_vtype_free(t);
         }
         if(stmt->next_expr){
             auto t = sem_analyse_expr(stmt->next_expr, st);
-            ast_vtype_free(t);
         }
         if(stmt->main_code) {
             sem_analyse_stmt(stmt->main_code, st);
@@ -439,12 +427,10 @@ void sem_analyse_stmt(struct ast_stmt *stmt, struct SymbolTable *st){
             if(!vtype_match(st->ret_vtype, ret)){
                 sem_fail_print("Return doesn't match function return.");
             }
-            ast_vtype_free(ret);
         }
     }else if(stmt->kind == STMT_EMPTY_BLOCK){
     }else if(stmt->kind == STMT_PRINT){
         auto t = sem_analyse_expr(stmt->main_expr,st);
-        ast_vtype_free(t);
     }else{
         sem_fail_print("Somehow gave a non-existent statement kind. Nice!");
     }
@@ -505,9 +491,7 @@ void sem_analyse_decl(struct ast_decl *decl, struct SymbolTable *st){
         if(st->sz > 1){
             sem_fail_print("Function definitions should only be global.");
         }
-
-        struct SymbolList *sl = create_sym_list();
-        sym_table_push(st, sl);
+        sym_table_enter(st);
         stack_lvl++;
         //Begin function scope
         st->ret_vtype = decl->type->subtype;
@@ -550,11 +534,10 @@ void sem_analyse_decl(struct ast_decl *decl, struct SymbolTable *st){
 
 void sem_analyse(struct ast_decl *ast){
     struct SymbolTable *st = create_sym_table();
-    struct SymbolList *sl = create_sym_list();
-    sym_table_push(st, sl);
+    sym_table_enter(st);
     while(ast){
         sem_analyse_decl(ast, st);
         ast = ast->next;
     }
-    sym_table_pop(st); //cleanup
+    sym_table_pop(st);
 }

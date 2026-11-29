@@ -38,6 +38,7 @@
 
 #include "lexer/b_minor_lexer.h"
 #include "ast.h"
+#include "arena.h"
 #include "parser.h"
 #include "sem_analyser.h"
 #include "dag_simple.h"
@@ -46,14 +47,23 @@
 
 #define DEBUGBM(...) if(verbose){printf(__VA_ARGS__);}
 
+/* for now: memory for ast is handled with an arena */
+static struct mem_arena *arena = NULL; 
 
+/* a little pointless since it all gets free'd anyway, but experimenting with atexit() */
+void cleanup(){
+    if(arena != NULL){
+        mem_arena_free(arena);
+        arena = NULL;
+    }
+}
     
-int main(int argc, char** argv){
+int main(int argc, char **argv){
     bool verbose = false;
     bool lex_verbose = false;
     char c;
     char output_filename[101] = "compiled.s";
-    char* input_filename = NULL;
+    char *input_filename = NULL;
     while(optind < argc){
         while((c = getopt(argc, argv, "lvo:")) != -1){
             switch(c){
@@ -66,31 +76,31 @@ int main(int argc, char** argv){
                 case 'o':
                     if(strlen(optarg) > 100){
                         fprintf(stderr, "Output filename too long.\n");
-                        return 1;
+                        exit(1);
                     }
                     strcpy(output_filename, optarg);
                     break;
                 case '?':
                     fprintf(stderr, "Supported: -v -o.");
-                    return 1;
+                    exit(1);
             }
         }    
     /* TODO support processing multiple files (effectively concatenating files)*/
         if (optind < argc) {
             if(input_filename){
                 fprintf(stderr, "Too many files specified.");
-                return 1;
+                exit(1);
             }
             input_filename = argv[optind];
             optind++;
         }    
     }
-    FILE* in_file;
+    FILE *in_file;
     if (input_filename){
         in_file = fopen(input_filename, "r");
         if(!in_file){
             perror("couldn't open input file");
-            return 1;
+            exit(1);
         }
 
     }else{
@@ -105,24 +115,33 @@ int main(int argc, char** argv){
     DEBUGBM("Lexed successfully.\n");
     
     /* parsing */
-    FILE * lexed_file = fopen(lexed_filename, "r");
+    arena = mem_arena_init();
+    if(arena == NULL){
+        fprintf(stderr, "Fatal: failed to set up arena.\n");
+        exit(1);
+    }
+    atexit(cleanup);
+    ast_setup(arena);
+    
+    FILE *lexed_file = fopen(lexed_filename, "r");
     if(lexed_file == NULL){
         perror("fopen");
-        return 1;
+        exit(1);
     }
     struct ast_decl *program_ast = parse_program(lexed_file);
     rewind(lexed_file);
     if(remove(lexed_filename) != 0){
         perror("remove");
-        return 1;
+        exit(1);
     }
     fclose(lexed_file);
     DEBUGBM("Parse success.\n");
+    printf("Exiting\n");
+    return 0;
     
     /* semantic analysis */
     sem_analyse(program_ast);
     DEBUGBM("Passed type-checking.\n");
-    
     /* control flow ( :( ) */
     struct control_flow_node *cf = cf_gen(program_ast);
     DEBUGBM("Created the control flow successfully: %p.\n", cf);
@@ -132,10 +151,10 @@ int main(int argc, char** argv){
     DEBUGBM("Succesfully compiled!\n");
     
     
-    FILE* out_file = fopen(output_filename, "w");
+    FILE *out_file = fopen(output_filename, "w");
     if(!out_file){
         perror("couldn't open output file");
-        return 1;
+        exit(1);
     }
     
     fprintf(out_file, "%s", compiled_code->charr);

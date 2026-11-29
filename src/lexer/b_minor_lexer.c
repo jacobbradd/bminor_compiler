@@ -8,7 +8,7 @@ extern int yylex();
 extern int yyleng;
 extern char *yytext;
 
-void make_lex_file(FILE* in_file, char* lexed_filename, bool lex_verbose) {
+void make_lex_file(FILE *in_file, char *lexed_filename, bool lex_verbose) {
     yyin = in_file;
     
     /* open temporary lexed output file */
@@ -17,7 +17,7 @@ void make_lex_file(FILE* in_file, char* lexed_filename, bool lex_verbose) {
         perror("mkstemp failed");
         exit(1);
     }
-    FILE * output = fdopen(fd, "w");
+    FILE *output = fdopen(fd, "w");
     if(!output){
         perror("couldn't open lexed file");
         fclose(output);
@@ -30,6 +30,12 @@ void make_lex_file(FILE* in_file, char* lexed_filename, bool lex_verbose) {
     }
     while(1) {
         lex_token_t t = yylex();
+        if(t == TOKEN_NULL_ERROR){
+            fprintf(stderr, "Fatal: caught null byte in source.\n");
+            fclose(output);
+            remove(lexed_filename);
+            exit(1);
+        }
         if(t==TOKEN_EOF) break;
         fprintf(output,"%03d %07d %s\n",t,yyleng,yytext);
         if(lex_verbose){

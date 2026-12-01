@@ -209,9 +209,8 @@ void print_dag(struct dag_node *d){
     }
 }
 
-//This is a glorified sizeof() operator.
+/* returns size in quad words */
 unsigned get_type_size(struct ast_vtype *type){
-    //returns size in.. what? words?
     switch(type->kind){
         case VTYPE_BOOL:
         case VTYPE_CHAR:
@@ -265,7 +264,7 @@ void _insert_dag_or_replace(struct dag_node **root, struct dag_node **new_dag){
        free(*new_dag);
        *new_dag = found_d;
     }else{
-        //insert: TODO this is slow; use dynamic array
+        /* TODO use a dynamic array for decls and stmts */
         if(*root == 0){
             *root = *new_dag;
         }else{
@@ -278,9 +277,11 @@ void _insert_dag_or_replace(struct dag_node **root, struct dag_node **new_dag){
 
 void _dag_constant_fold(struct dag_node *dag, struct dag_node **l, struct dag_node **r){
 
-    //extremely basic constant folding
-    //NOTE that there can be dead leaves due to conflicting with val-numbering
-    //NOTE for future: find a canonical ordering for commutative operations
+    /*
+     * extremely basic constant folding
+     * NOTE that there can be dead leaves due to conflicting with val-numbering
+     * NOTE for future: find a canonical ordering for commutative operations
+     */
 
     switch(dag->kind){
         case DAG_NOT:
@@ -799,11 +800,9 @@ struct control_flow_node * cf_gen(struct ast_decl *program){
 
 
 
-
-
-
-////////////////
-
+/****************************
+        Control flow
+ ****************************/
 
 struct control_flow_node *cf_create_decl(struct ast_decl* decl){
     struct control_flow_node *res = calloc(1, sizeof(*res));

@@ -143,7 +143,7 @@ struct ast_decl *create_ast_decl(
     struct ast_decl *next
 );
 
-/* ast_vtype */
+/* ast_vtype (TODO should probably be separated for semantic analysis) */
 struct ast_vtype *create_ast_vtype_normal(vtype_kind_t kind);
 struct ast_vtype *create_ast_vtype_array(size_t arr_sz, struct ast_vtype *subtype);
 struct ast_vtype *create_ast_vtype_fn(struct ast_vtype *ret_vtype, struct ast_param_list *args);

@@ -35,6 +35,7 @@
 #include <stdarg.h>
 #include <string.h>
 #include <unistd.h>
+#include <stdlib.h>
 
 #include "lexer/b_minor_lexer.h"
 #include "ast.h"
@@ -99,7 +100,7 @@ int main(int argc, char **argv){
     if (input_filename){
         in_file = fopen(input_filename, "r");
         if(!in_file){
-            perror("couldn't open input file");
+            perror("fopen input file");
             exit(1);
         }
 
@@ -125,16 +126,15 @@ int main(int argc, char **argv){
     
     FILE *lexed_file = fopen(lexed_filename, "r");
     if(lexed_file == NULL){
-        perror("fopen");
+        perror("fopen lexed file");
         exit(1);
     }
     struct ast_decl *program_ast = parse_program(lexed_file);
-    rewind(lexed_file);
+    fclose(lexed_file);
     if(remove(lexed_filename) != 0){
-        perror("remove");
+        perror("remove lexed file");
         exit(1);
     }
-    fclose(lexed_file);
     DEBUGBM("Parse success.\n");
     printf("Exiting\n");
     return 0;

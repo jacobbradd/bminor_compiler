@@ -107,11 +107,6 @@ bool vtype_match(struct ast_vtype *type1, struct ast_vtype *type2){
         }
         if(pl1 || pl2) return false;
     }
-
-    //TODO this has inconsistent results
-    //e.g. a "camel" of nested arrays will fail this due to the fact that I check consistency
-    //C doesn't even do this kind of typechecking
-    //For now, the comparison is no longer < but now !=
     if(type1->kind == VTYPE_ARRAY && type1->arr_sz != type2->arr_sz) return false;
     return true;
 }
@@ -197,11 +192,9 @@ struct ast_stmt *create_stmt_print(struct ast_expr *main_expr){
 
 
 struct ast_stmt *create_stmt_empty_block(){
-
     struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = STMT_EMPTY_BLOCK;
     return res;
-
 }
 
 /* ast_expr */
@@ -210,13 +203,6 @@ struct ast_expr *create_expr_op(expr_kind_t kind, struct ast_expr *left, struct 
     res->kind = kind;
     res->left = left;
     res->right = right;
-    /* ershov
-    int e_max = 1;
-    if(left && left->ershov > e_max) e_max = left->ershov;
-    if(right && right->ershov > e_max) e_max = right->ershov;
-    if(left && right && left->ershov == right->ershov) e_max = left->ershov + 1;
-    res->ershov = e_max;
-    */
     return res;
 }
 
@@ -224,9 +210,6 @@ struct ast_expr *create_expr_name(char *name){
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_NAME;
     res->name = name;
-    /* leaf node; register already exists for it 
-    res->ershov = 0;
-    */
     return res;
 }
 
@@ -234,10 +217,6 @@ struct ast_expr *create_expr_lit_int(int lit){
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_LIT_INT;
     res->lit_int = lit;
-    
-    /* leaf node;
-    res->ershov = 0;
-    */
     return res;
 }
 
@@ -245,7 +224,6 @@ struct ast_expr *create_expr_lit_char(char lit){
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_LIT_CHAR;
     res->lit_int = lit;
-    //res->ershov = 0; //leaf node
     return res;
 }
 
@@ -254,14 +232,12 @@ struct ast_expr *create_expr_lit_true(){
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_LIT_BOOL;
     res->lit_int = 1;
-    //res->ershov = 0; //leaf node
     return res;
 }
 struct ast_expr *create_expr_lit_false(){
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_LIT_BOOL;
     res->lit_int = 0;
-    //res->ershov = 0; //leaf node
     return res;
 }
 
@@ -275,7 +251,6 @@ struct ast_expr *create_expr_lit_string(char *string){
 
 
 struct ast_expr *create_expr_arr_access(struct ast_expr * acc_ind, struct ast_expr *arr){
-
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_ARR_ACCESS;
     res->left = arr;
@@ -289,9 +264,6 @@ struct ast_expr *create_expr_fn_call(struct ast_expr *name, struct ast_expr *arg
     res->kind = EXPR_FN_CALL;
     res->left = name;
     res->right = args;
-    //a function call returns something, hence counts as a "leaf"
-    //however, it requires a register to store the result
-    //res->ershov = 1;
     return res;
 }
 
@@ -308,6 +280,5 @@ struct ast_expr *create_expr_arr_member(struct ast_expr *member){
     struct ast_expr *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->kind = EXPR_ARR_MEMBER;
     res->left = member;
-    //res->ershov = member->ershov;
     return res;
 }

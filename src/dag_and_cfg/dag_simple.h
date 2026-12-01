@@ -51,9 +51,9 @@ struct dag_node{
     struct ast_vtype *type;
     int ershov;
     union{
-        char * name; //if name
-        int lit_int; //if an integer or char
-        char * lit_string; //if a string
+        char *name;
+        int lit_int;
+        char *lit_string;
     };
 };
 
@@ -61,28 +61,32 @@ typedef enum {
     CF_DECL,
     CF_NOP,
     CF_RET,
-    CF_DAG,
-    CF_ENDIF, //to help codegen
-    CF_ENDELSE, //to help codegen
-    CF_ENDFOR, //to help codegen
-    CF_GOTO, //to help codegen
+    CF_DAG, 
+    /* start bad design */
+    CF_ENDIF, 
+    CF_ENDELSE,
+    CF_ENDFOR, 
+    CF_GOTO, 
+    /* end bad design */
     CF_SCOPE_ENTER,
     CF_SCOPE_EXIT,
     CF_PRINT
 } cf_kind_t;
 
 
-//This is a (possibly cyclic) graph representing control flow
+/*
+ * TODO rework this entirely. It's just not good.
+ */
 struct control_flow_node{
     cf_kind_t kind;
     struct ast_decl* decl;
     struct dag_node *dag;
-    struct control_flow_node *code; //for functions
+    struct control_flow_node *code; 
     struct control_flow_node *next;
-    struct control_flow_node *false_next; //for conditionals
-    unsigned fn_ershov; //Function profiling
+    struct control_flow_node *false_next;
+    unsigned fn_ershov; 
     unsigned fn_decls;
-    unsigned fn_call_args;//max number of args in all fn calls inside the function
+    unsigned fn_call_args;
 };
 
 

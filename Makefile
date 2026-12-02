@@ -4,6 +4,9 @@ OBJECTS = $(SOURCES:.c=.o)
 DIRS := $(shell find . -type d ! -path "*/.*")
 
 LEXERDEPS = ./src/lexer/tokens.o ./src/lexer/b_minor_lexer.o ./src/lexer/b_minor_flex.o
+ARENADEPS = ./src/data_types/arena.o
+PARSERINTDEPS = ./src/parser/parser_fail_print.o
+TSDEPS = $(ARENADEPS) $(PARSERINTDEPS) ./src/lexer/tokens.o ./src/parser/token_stream.o
 
 TARGET = b_minor
 
@@ -20,10 +23,13 @@ all: b_minor
 $(TARGET): $(OBJECTS)
 	$(CC) $(CFLAGS) -o $@ $(OBJECTS)
 
-test: test_lex
+test: test_lex test_token_stream
 
 test_lex: $(LEXERDEPS) ./test/test_lex.c
 	$(CC) $(CFLAGS) $(CRITERION_(CFLAGS) -o ./test/test_lex $^ $(CRITERION_LIBS)
+
+test_token_stream: $(TSDEPS) ./test/test_token_stream.c
+	$(CC) $(CFLAGS) $(CRITERION_(CFLAGS) -o ./test/test_token_stream $^ $(CRITERION_LIBS)
 
 /%.o: %.c $(HEADERS)
 	$(CC) $(CFLAGS) -c $< -o $@

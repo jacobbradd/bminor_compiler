@@ -48,7 +48,7 @@ struct ast_stmt *parse_code_block(){
     return code;
 }
 
-struct ast_decl *parse_fn_init_decl(struct token_stream *id, struct ast_vtype *type){
+struct ast_decl *parse_fn_init_decl(char* var_id, struct ast_vtype *type){
     struct ast_stmt* code = parse_code_block();
     if(!code){
         if(type->subtype->kind != VTYPE_VOID){
@@ -57,9 +57,9 @@ struct ast_decl *parse_fn_init_decl(struct token_stream *id, struct ast_vtype *t
         code = create_stmt_empty_block();
     }
     consume_token(TOKEN_RBRACE);
-    return create_ast_decl(id->text, type, 0, code, 0);
+    return create_ast_decl(var_id, type, 0, code, 0);
 }
-struct ast_decl *parse_arr_init_decl(struct token_stream *id, struct ast_vtype *type){
+struct ast_decl *parse_arr_init_decl(char* var_id, struct ast_vtype *type){
     /* { expr1, expr2, ... [,] } */
     consume_token(TOKEN_LBRACE);
     struct ast_expr *arr_list = NULL;
@@ -73,15 +73,17 @@ struct ast_decl *parse_arr_init_decl(struct token_stream *id, struct ast_vtype *
         advance_token(); /* COMMA - note trailing commas are allowed*/
     }
     consume_token(TOKEN_RBRACE);
-    return create_ast_decl(id->text, type, arr_list, 0, 0);
+    return create_ast_decl(var_id, type, arr_list, 0, 0);
 }
 struct ast_decl *parse_decl(){
     /* empty declarations are allowed */
-    while(peek_token() == TOKEN_SEMICOLON) advance_token();
-    
+    while(peek_token() == TOKEN_SEMICOLON){
+        advance_token();
+    }
     /* id: type [= value]*/
     struct ast_decl *res;
-    struct token_stream *id = consume_token(TOKEN_ID);
+    char* var_id = get_token_text();
+    consume_token(TOKEN_ID);
     consume_token(TOKEN_COLON);
     struct ast_vtype *type = parse_type(false, false, false);
     if(type->kind == VTYPE_STRING && peek_token() != TOKEN_EQUALS){
@@ -90,19 +92,19 @@ struct ast_decl *parse_decl(){
     if(peek_token() == TOKEN_EQUALS){
         advance_token(); /* EQUALS */
         if(type->kind == VTYPE_FN){
-            res = parse_fn_init_decl(id, type);
+            res = parse_fn_init_decl(var_id, type);
         } else if(type->kind == VTYPE_ARRAY) {
-            res = parse_arr_init_decl(id, type);
+            res = parse_arr_init_decl(var_id, type);
         } else {
             struct ast_expr *expr = parse_expression(0);
-            res = create_ast_decl(id->text, type,  expr, 0, 0);
+            res = create_ast_decl(var_id, type,  expr, 0, 0);
             consume_token(TOKEN_SEMICOLON);
         }
     } else if(type->kind == VTYPE_FN && peek_token() == TOKEN_LBRACE){
         /* function initialise without equals */
-        res = parse_fn_init_decl(id, type);
+        res = parse_fn_init_decl(var_id, type);
     }else{
-        res = create_ast_decl(id->text, type, 0, 0, 0);
+        res = create_ast_decl(var_id, type, 0, 0, 0);
         consume_token(TOKEN_SEMICOLON);
     }
     return res;
@@ -123,8 +125,8 @@ struct ast_vtype *parse_type_array(bool is_in_array, bool is_in_function, bool i
     /* parse "array[sz]" */
     advance_token(); /* ARRAY */
     consume_token(TOKEN_LBRACK);
-    struct token_stream *arr_sz_token = consume_token(TOKEN_LIT_INT);
-    int arr_sz = atoi(arr_sz_token->text);
+    consume_token(TOKEN_LIT_INT);
+    int arr_sz = atoi(get_token_text());
     if(arr_sz < 0){
         parser_fail_print("Semantic fail: array size < 0.\n");
     }
@@ -143,10 +145,11 @@ struct ast_vtype *parse_type_fn(bool is_in_array, bool is_in_function, bool is_i
     struct ast_param_list *args = NULL;
     struct ast_param_list **tail = &args;
     while(peek_token() != TOKEN_RPAREN){
-        struct token_stream *arg_id = consume_token(TOKEN_ID);
+        consume_token(TOKEN_ID);
+        char* arg_id = get_token_text();
         consume_token(TOKEN_COLON);
         struct ast_vtype *arg_type = parse_type(is_in_array,is_in_function,true);
-        *tail = create_param_arg(arg_id->text, arg_type);
+        *tail = create_param_arg(arg_id, arg_type);
         tail = &(*tail)->next;
         if(peek_token() != TOKEN_COMMA){
             break;
@@ -315,13 +318,3 @@ struct ast_stmt *parse_statement(){
     return res;
 }
 
-
-
-void parser_fail_print(const char * err, ...){
-    va_list args;
-    va_start(args, err);
-    fprintf(stderr, "Parser fail: ");
-    vfprintf(stderr, err, args);
-    token_stream_print_last_ten();
-    exit(1);
-}

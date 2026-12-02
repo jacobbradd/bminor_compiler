@@ -40,7 +40,7 @@ infix left-assocative: * / % + - < <= > >= == != & ^ | && ||
 infix right-associative: =
 postfix: ++ --
 ```
-Special (infix) "operators" include `(`, acts as `<id> \( (<expr>,)* \)`, and `[`, which acts as `<id>\[<expr>\]`.
+Special infix "operators" include `(`, acts as `<id> \( (<expr>,)* \)`, and `[`, which acts as `<id>\[<expr>\]`.
 Special prefix operators include `(` as `\(<expr>\)` (for explicit precedence) and `{` as `\{ (<expr>,)* \}` (for arrays).
 
 `TODO: there is a bug with prefix operators, to be fixed in unit testing.`

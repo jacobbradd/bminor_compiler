@@ -37,7 +37,12 @@ void make_lex_file(FILE *in_file, char *lexed_filename, bool lex_verbose) {
             exit(1);
         }
         if(t==TOKEN_EOF) break;
-        fprintf(output,"%03d %07d %s\n",t,yyleng,yytext);
+        if(t == TOKEN_LIT_CHAR || t == TOKEN_LIT_STRING){
+            yytext[yyleng-1] = 0; 
+            fprintf(output,"%03d %07d %s\n",t,yyleng-2,yytext+1);
+        }else{
+            fprintf(output,"%03d %07d %s\n",t,yyleng,yytext);
+        }
         if(lex_verbose){
             printf("%s %07d %s\n",token_to_string[t],yyleng,yytext);
         }

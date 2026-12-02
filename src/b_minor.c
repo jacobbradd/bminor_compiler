@@ -142,6 +142,7 @@ int main(int argc, char **argv){
     /* semantic analysis */
     sem_analyse(program_ast);
     DEBUGBM("Passed type-checking.\n");
+    
     /* control flow ( :( ) */
     struct control_flow_node *cf = cf_gen(program_ast);
     DEBUGBM("Created the control flow successfully: %p.\n", cf);

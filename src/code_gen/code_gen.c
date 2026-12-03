@@ -836,10 +836,9 @@ string *decl_code_gen(struct control_flow_node *cf, struct SymbolTable *st, int 
             string_append_c(res, change_rsp);
         }
 
-        auto goer = decl->type->args;
-        while(goer){
-            sym_list_insert(st, goer->name, st->sz-1, goer->type, true, 0);
-            goer = goer->next;
+        for(struct ast_param_list *arg = decl->type->args; arg != NULL; arg = arg->next){
+            sym_list_insert(st, arg->name, st->sz-1, arg->type, true, 0);
+            arg = arg->next;
         }
 
 

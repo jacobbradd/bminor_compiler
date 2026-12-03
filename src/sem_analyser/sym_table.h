@@ -3,7 +3,7 @@
 #define __SYM_TABLE_H
 
 #include <stdint.h>
-#include "ast.h"
+struct ast_vtype;
 
 struct Symbol{
     char *name;
@@ -24,7 +24,7 @@ struct SymbolList{
 
 //Stack of SymbolList: really an array due to needing random access for name resolution
 struct SymbolTable{
-    struct SymbolList * *sym_stack;
+    struct SymbolList **sym_stack;
     struct ast_vtype *ret_vtype; //for function scope
     unsigned sz;
     unsigned max_sz;

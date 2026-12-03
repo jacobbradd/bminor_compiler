@@ -9,14 +9,15 @@
  *
  */
 
-#include "sem_analyser.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 
 #include "ast.h"
+#include "sem_analyser.h"
 #include "sym_table.h"
+#include "debug_utilities.h"
 
 struct ast_vtype *sem_analyse_expr_arr_member(struct ast_expr *expr, struct SymbolTable *st);
 struct ast_vtype *sem_analyse_expr(struct ast_expr *expr, struct SymbolTable *st);
@@ -31,68 +32,6 @@ void sem_fail_print(const char * err, ...){
     fprintf(stderr, "\n");
     exit(1);
 }
-
-char expr_to_string[30][5] = {
-    "","","++","--","!","~","-","*","%","/","+","-","<",">","<=",">=","==","!=","&","^", "|","&&","||",
-    "="
-};
-
-void print_ast_expr(struct ast_expr *expr, bool to_error){
-    auto f = stdout;
-    if(to_error) f = stderr;
-    switch(expr->kind){
-        case EXPR_ARR_MEMBER:
-            return; //TODO I've forgotten how I made this one
-        case EXPR_ARR_ACCESS:
-            fprintf(f, "[");
-            print_ast_expr(expr->left, to_error);
-            fprintf(f, "]");
-            return;
-        case EXPR_FN_CALL:
-            if(expr->left) print_ast_expr(expr->left, to_error);
-            fprintf(f, "(");
-            if(expr->right) print_ast_expr(expr->right, to_error);
-            fprintf(f, ")");
-            return;
-        case EXPR_FN_ARG:
-            print_ast_expr(expr->left, to_error);
-            if(expr->right){
-                fprintf(f, ",");
-                print_ast_expr(expr->right, to_error);
-            }
-            return;
-        case EXPR_NAME:
-            fprintf(f, "%s", expr->name);
-            return;
-        case EXPR_LIT_BOOL:
-            fprintf(f, "%s", expr->lit_int ? "true" : "false");
-            return;
-        case EXPR_LIT_INT:
-            fprintf(f, "%i", expr->lit_int);
-            return;
-        case EXPR_LIT_CHAR:
-            fprintf(f, "%c", expr->lit_int);
-            return;
-        case EXPR_LIT_STRING:
-            fprintf(f, "%s", expr->lit_string);
-            return;
-        case EXPR_NOT:
-        case EXPR_BITNOT:
-        case EXPR_NEGATION:
-            fprintf(f, "%s", expr_to_string[expr->kind]);
-            if(expr->left) print_ast_expr(expr->left, to_error);
-            return;
-        default:
-            if(expr->left) print_ast_expr(expr->left, to_error);
-            fprintf(f, "%s", expr_to_string[expr->kind]);
-            if(expr->right) print_ast_expr(expr->right, to_error);
-            return;
-    }
-
-
-
-}
-
 
 /*
  * For now it just prints the expression; I'd like it to write the line and point of failure.
@@ -532,12 +471,14 @@ void sem_analyse_decl(struct ast_decl *decl, struct SymbolTable *st){
    }
 }
 
-void sem_analyse(struct ast_decl *ast){
+void sem_analyse(struct ast_decls *ast){
     struct SymbolTable *st = create_sym_table();
     sym_table_enter(st);
-    while(ast){
-        sem_analyse_decl(ast, st);
-        ast = ast->next;
+    ast_decls_reset(ast);
+    struct ast_decl decl;
+    while(decl = ast_decls_get(ast)){
+        sem_analyse_decl(decl, st);
+        ast_decls_next(ast);
     }
     sym_table_pop(st);
 }

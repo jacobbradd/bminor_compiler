@@ -1,4 +1,3 @@
-#include "parser_internal.h"
 #include "token_stream.h"
 #include <stdio.h>
 #include <stdarg.h>

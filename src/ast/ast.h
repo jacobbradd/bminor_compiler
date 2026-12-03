@@ -25,8 +25,9 @@
 #ifndef __AST_H
 #define __AST_H
 
-#include "arena.h"
-
+#include "ast_decls.h"
+#include "ast_stmts.h"
+#include <stddef.h>
 /* enums */
 typedef enum {
     VTYPE_BOOL,
@@ -38,16 +39,6 @@ typedef enum {
     VTYPE_VOID
 } vtype_kind_t;
 
-typedef enum {
-    STMT_DECL,
-    STMT_EXPR,
-    STMT_IFELSE,
-    STMT_BLOCK,
-    STMT_FOR,
-    STMT_RETURN,
-    STMT_EMPTY_BLOCK,
-    STMT_PRINT
-} stmt_kind_t;
 
 typedef enum { /*ordered by high-to-low operator precedence*/
     EXPR_ARR_ACCESS,
@@ -84,13 +75,10 @@ typedef enum { /*ordered by high-to-low operator precedence*/
 } expr_kind_t;
 
 /* structs */
-struct ast_decl{
-    char *id;
-    struct ast_vtype *type;
-    struct ast_expr *val;
-    struct ast_stmt *code;
-    struct ast_decl *next;
-};
+struct ast_decl;
+struct ast_decls;
+struct ast_stmt;
+struct ast_stmts;
 
 struct ast_vtype{
     vtype_kind_t kind;
@@ -106,23 +94,12 @@ struct ast_param_list{
     struct ast_param_list *next;
 };
 
-struct ast_stmt{
-    stmt_kind_t kind;
-    struct ast_decl *decl;
-    struct ast_expr *init_expr;
-    struct ast_expr *main_expr;
-    struct ast_expr *next_expr; 
-    struct ast_stmt *main_code;
-    struct ast_stmt *else_code;
-    struct ast_stmt *next_stmt;
-};
-
 
 struct ast_expr{
     expr_kind_t kind;
     struct ast_expr *left;
     struct ast_expr *right;
-    struct ast_vtype *type;
+    struct ast_vtype *type; /* typed AST filled later */
     union{
         char * name;
         int lit_int;
@@ -132,18 +109,11 @@ struct ast_expr{
 
 
 /* interface */
+struct mem_arena;
 void ast_setup(struct mem_arena* _arena);
+void ast_teardown();
 
-/* ast_decl */
-struct ast_decl *create_ast_decl(
-    char *id,
-    struct ast_vtype *type,
-    struct ast_expr *val,
-    struct ast_stmt *code,
-    struct ast_decl *next
-);
-
-/* ast_vtype (TODO should probably be separated for semantic analysis) */
+/* ast_vtype */
 struct ast_vtype *create_ast_vtype_normal(vtype_kind_t kind);
 struct ast_vtype *create_ast_vtype_array(size_t arr_sz, struct ast_vtype *subtype);
 struct ast_vtype *create_ast_vtype_fn(struct ast_vtype *ret_vtype, struct ast_param_list *args);
@@ -155,25 +125,6 @@ struct ast_param_list *create_param_arg(
     char *name,
     struct ast_vtype *type
 );
-
-/* ast_stmt */
-struct ast_stmt *create_stmt_decl(struct ast_decl *decl);
-struct ast_stmt *create_stmt_for(
-    struct ast_expr *init_expr,
-    struct ast_expr *main_expr,
-    struct ast_expr *next_expr,
-    struct ast_stmt *main_code
-);
-struct ast_stmt *create_stmt_ifelse(
-    struct ast_expr *main_expr,
-    struct ast_stmt *main_code,
-    struct ast_stmt *else_code
-);
-struct ast_stmt *create_stmt_expr(struct ast_expr *main_expr);
-struct ast_stmt *create_stmt_blck(struct ast_stmt *main_code);
-struct ast_stmt *create_stmt_return(struct ast_expr *main_expr);
-struct ast_stmt *create_stmt_empty_block();
-struct ast_stmt *create_stmt_print(struct ast_expr *main_expr);
 
 /* ast_expr */
 struct ast_expr *create_expr_op(

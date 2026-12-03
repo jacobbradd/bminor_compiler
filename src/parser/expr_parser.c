@@ -1,7 +1,7 @@
 /*
  * expr_parser.c
  * This is implemented as a Pratt parser.
- * The whole is very simple, and the only two nontrival things are function calls and array acces.
+ * The whole thing is very simple, and the only two nontrival things are function calls and array acces.
  * These are not any harder: just some recursive-descent-style parsing.
  * TODO: fix prefix operator precedence (set up unit tests first)
  */

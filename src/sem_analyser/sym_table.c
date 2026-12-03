@@ -1,14 +1,16 @@
 
-#include "sym_table.h"
+
 
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include <assert.h>
 #include "ast.h"
+#include "sym_table.h"
 
-//Not declared in header
 
+/* ====== helpers ====== */
 void _sym_free(struct Symbol *s){
     free(s);
 }
@@ -20,6 +22,25 @@ void _sym_list_free(struct SymbolList *sl){
     free(sl);
 }
 
+uint32_t _hash_fn(char *name, unsigned size){
+    /* Attempt at wyhash - size is a power of 2 here*/
+    uint64_t seed = 0xa0761d6478bd642fULL;
+    __uint128_t r;
+    size_t i =strlen(name);
+    for(; i >= 8; i-=8, name += 8){
+        uint64_t v;
+        memcpy(&v, name, 8);
+        r = (__uint128_t)(v ^ 0xe7037ed1a0b428dbULL) * seed;
+        seed = (uint64_t)(r ^ (r >> 64));
+    }
+    uint64_t tail = 0;
+    for(size_t j = 0; j < i; j++){
+        tail = (tail << 8) | name[j];
+    }
+    r = (__uint128_t)(tail ^ 0x8ebc6af09c88c6e3ULL) * (seed ^ i);
+    return (uint32_t)(r ^ (r >> 64)) & (size - 1);
+}
+/*
 uint32_t _hash_fn(char *name, unsigned size){
     //This is FNV plus some bad murmur-style xoring
     //size is assumed to be a power of 2
@@ -35,8 +56,7 @@ uint32_t _hash_fn(char *name, unsigned size){
     inp *= 0xc2b2ae35;
     inp ^= inp >> 16;
     return inp & (size - 1);
-
-}
+}*/
 
 void _sym_list_resize(struct SymbolList *sl){
     int old_max = sl->max_sz;
@@ -55,8 +75,7 @@ void _sym_list_resize(struct SymbolList *sl){
     sl->sym_list = new_world;
 }
 
-//Declared in header
-
+/* ====== interface ====== */
 
 struct SymbolTable *create_sym_table(){
     struct SymbolTable *res = calloc(1, sizeof(*res));
@@ -87,16 +106,12 @@ void sym_table_push(struct SymbolTable *st, struct SymbolList* sl){
 }
 
 void sym_table_pop(struct SymbolTable *st){
-    if(st->sz > 0){
-        _sym_list_free(st->sym_stack[st->sz-1]);
-        st->sym_stack[st->sz-1] = NULL;
-        st->sz--;
-        if(st->sz == 1){
-            st->reg_count = 0;
-        }
-    }else{
-		fprintf(stderr, "Runtime error: sym_table_pop popped empty.\n");
-        exit(1);
+    assert(st->sz > 0);
+    _sym_list_free(st->sym_stack[st->sz-1]);
+    st->sym_stack[st->sz-1] = NULL;
+    st->sz--;
+    if(st->sz == 1){
+        st->reg_count = 0;
     }
 }
 
@@ -165,10 +180,7 @@ struct Symbol *sym_list_get(struct SymbolList *st, char *name){
     while(st->sym_list[lookup] && strcmp(st->sym_list[lookup]->name, name)){
         lookup = (lookup + 1) % st->max_sz;
     }
-    if(!st->sym_list[lookup]){
-        printf("Runtime error: sym_list_get failed to find anything.\n");
-        exit(1);
-    }
+    assert(st->sym_list[lookup] != NULL);
     return st->sym_list[lookup];
 }
 

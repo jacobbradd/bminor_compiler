@@ -8,29 +8,22 @@
  */
 
 #include "ast.h"
+#include "ast_internal.h"
+
 #include <stdlib.h>
 #include "arena.h"
 #include <stdio.h>
+
 static struct mem_arena *arena = NULL;
 
 void ast_setup(struct mem_arena* _arena){
     arena = _arena;
+    ast_decls_setup(_arena);
+    ast_stmts_setup(_arena);
 }
-
-struct ast_decl *create_ast_decl(
-    char *id,
-    struct ast_vtype *type,
-    struct ast_expr *val,
-    struct ast_stmt *code,
-    struct ast_decl *next
-){
-    struct ast_decl *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->id = id;
-    res->type = type;
-    res->val = val;
-    res->code = code;
-    res->next = next;
-    return res;
+void ast_teardown(){
+    arena = NULL;
+    ast_stmts_teardown();
 }
 
 /* ast_vtype */
@@ -121,79 +114,6 @@ struct ast_param_list *create_param_arg(
     struct ast_param_list *res = mem_arena_calloc(arena, 1, sizeof(*res));
     res->name = name;
     res->type = type;
-    return res;
-}
-
-struct ast_stmt *create_stmt_decl(struct ast_decl *decl){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_DECL;
-    res->decl = decl;
-    return res;
-}
-
-/* ast_stmt */
-struct ast_stmt *create_stmt_for(
-    struct ast_expr *init_expr,
-    struct ast_expr *main_expr,
-    struct ast_expr *next_expr,
-    struct ast_stmt *main_code
-){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_FOR;
-    res->init_expr = init_expr;
-    res->main_expr = main_expr;
-    res->next_expr = next_expr;
-    res->main_code = main_code;
-    return res;
-}
-
-struct ast_stmt *create_stmt_ifelse(
-    struct ast_expr *main_expr,
-    struct ast_stmt *main_code,
-    struct ast_stmt *else_code
-){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_IFELSE;
-    res->main_expr = main_expr;
-    res->main_code = main_code;
-    res->else_code = else_code;
-    return res;
-
-}
-
-struct ast_stmt *create_stmt_expr(struct ast_expr *main_expr){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_EXPR;
-    res->main_expr = main_expr;
-    return res;
-
-}
-struct ast_stmt *create_stmt_blck(struct ast_stmt *main_code){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_BLOCK;
-    res->main_code = main_code;
-    return res;
-
-}
-
-struct ast_stmt *create_stmt_return(struct ast_expr *main_expr){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_RETURN;
-    res->main_expr = main_expr;
-    return res;
-
-}
-struct ast_stmt *create_stmt_print(struct ast_expr *main_expr){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_PRINT;
-    res->main_expr = main_expr;
-    return res;
-}
-
-
-struct ast_stmt *create_stmt_empty_block(){
-    struct ast_stmt *res = mem_arena_calloc(arena, 1, sizeof(*res));
-    res->kind = STMT_EMPTY_BLOCK;
     return res;
 }
 

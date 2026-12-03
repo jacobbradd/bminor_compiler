@@ -37,14 +37,13 @@
 #include <unistd.h>
 #include <stdlib.h>
 
-#include "lexer/b_minor_lexer.h"
+#include "string_t.h"
+#include "b_minor_lexer.h"
+
 #include "ast.h"
 #include "arena.h"
 #include "parser.h"
 #include "sem_analyser.h"
-#include "dag_simple.h"
-#include "code_gen.h"
-#include "data_types/string_t.h"
 
 #define DEBUGBM(...) if(verbose){printf(__VA_ARGS__);}
 
@@ -86,7 +85,7 @@ int main(int argc, char **argv){
                     exit(1);
             }
         }    
-    /* TODO support processing multiple files (effectively concatenating files)*/
+    /* TODO support processing multiple files (loop through each file)*/
         if (optind < argc) {
             if(input_filename){
                 fprintf(stderr, "Too many files specified.");
@@ -100,7 +99,7 @@ int main(int argc, char **argv){
     if (input_filename){
         in_file = fopen(input_filename, "r");
         if(!in_file){
-            perror("fopen input file");
+            perror("fopen");
             exit(1);
         }
 
@@ -126,28 +125,28 @@ int main(int argc, char **argv){
     
     FILE *lexed_file = fopen(lexed_filename, "r");
     if(lexed_file == NULL){
-        perror("fopen lexed file");
+        perror("fopen");
         exit(1);
     }
-    struct ast_decl *program_ast = parse_program(lexed_file);
+    struct ast_decls *program_ast = parse_program(lexed_file);
     fclose(lexed_file);
     if(remove(lexed_filename) != 0){
-        perror("remove lexed file");
+        perror("remove");
         exit(1);
     }
     DEBUGBM("Parse success.\n");
     printf("Exiting\n");
     return 0;
     
-    /* semantic analysis */
+    /* semantic analysis 
     sem_analyse(program_ast);
     DEBUGBM("Passed type-checking.\n");
     
-    /* control flow ( :( ) */
+    /* control flow ( :( ) 
     struct control_flow_node *cf = cf_gen(program_ast);
     DEBUGBM("Created the control flow successfully: %p.\n", cf);
     
-    /* code gen */
+    /* code gen 
     auto compiled_code = code_gen(cf);
     DEBUGBM("Succesfully compiled!\n");
     
@@ -160,5 +159,5 @@ int main(int argc, char **argv){
     
     fprintf(out_file, "%s", compiled_code->charr);
     fclose(out_file);
-    return 0;
+    return 0;*/
 }

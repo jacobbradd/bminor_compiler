@@ -1,15 +1,16 @@
 /*
  * The DAG is just like the AST for expressions, except there are some extra dag node kinds.
  * Also I'll label them closer to assembly instructions?'
- *
+ * Okay actually, this whole thing will be completely reworked entirely!
  */
 
 #ifndef __DAG_SIMPLE_H
 #define __DAG_SIMPLE_H
 
-#include "ast.h"
+struct ast_decl;
+struct ast_expr;
 
-typedef enum { //ordered by high-to-low operator precedence
+typedef enum { /* ordered by high-to-low operator precedence */
     DAG_DEREF,
     DAG_FN_CALL,
     DAG_INCREMENT,
@@ -103,7 +104,7 @@ struct control_flow_node *cf_create_print(struct ast_expr* expr);
 struct control_flow_node *cf_create_endelse();
 
 struct dag_node *dagify_expr(struct ast_expr *expr);
-struct control_flow_node * cf_gen(struct ast_decl *program);
+struct control_flow_node * cf_gen(struct ast_decls *program);
 
 void print_dag(struct dag_node *d);
 #endif

@@ -1,1 +1,0 @@
-void parser_fail_print(const char * err, ...);

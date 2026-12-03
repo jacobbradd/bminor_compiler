@@ -111,6 +111,7 @@ void token_stream_init(FILE *fp){
         exit(1);
     }
     input->has_next = false;
+    advance_token();
 }
 
 lex_token_t peek_token(){
@@ -136,6 +137,9 @@ void advance_token(){
     th_push_token(&input->hist);
 }
 
+bool token_stream_is_end(){
+    return peek_token() == TOKEN_EOF;
+}
 void consume_token(lex_token_t token){
     if(peek_token() != token){
         parser_fail_print("Expected %s but got %s.\n", token_to_string[token], token_to_string[peek_token()] );

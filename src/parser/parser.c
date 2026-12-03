@@ -14,53 +14,49 @@
  */
 
 
-#include "ast.h"
 #include "token_stream.h"
 #include "parser.h"
+#include "parser_internal.h"
+#include "ast.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
 
-#define I_SUCK_AT_NESTED_ARRAYS 0
-
-void parser_fail_print(const char *, ...);
-
-struct ast_decl *parse_program(FILE *fp){
+struct ast_decls *parse_program(FILE *fp){
     token_stream_init(fp);
-    advance_token();    
-    struct ast_decl *decls = NULL;
-    struct ast_decl **tail = &decls;
-    while(peek_token() != TOKEN_EOF){
-        *tail = parse_decl();
-        tail = &(*tail)->next;
+    struct ast_decls *decls = ast_decls_init();
+    while(!token_stream_is_end()){
+        parse_decl(decls);
     }
     return decls;
 }
 
-struct ast_stmt *parse_code_block(){
+struct ast_stmts *parse_code_block(){
+    /* { [stmts] } */
     consume_token(TOKEN_LBRACE);
-    struct ast_stmt *code = NULL;
-    struct ast_stmt **tail = &code;
+    struct ast_stmts *code = ast_stmts_init();
     while(peek_token() != TOKEN_RBRACE){
-        *tail = parse_statement();
-        tail = &(*tail)->next_stmt;
+        struct ast_stmt *stmt = parse_statement();
+        ast_stmts_push(code, stmt);
     }
     return code;
 }
 
-struct ast_decl *parse_fn_init_decl(char* var_id, struct ast_vtype *type){
-    struct ast_stmt* code = parse_code_block();
-    if(!code){
+
+/* === parse declarations === */
+void parse_fn_init_decl(struct ast_decls *decls, char* var_id, struct ast_vtype *type){
+    struct ast_stmts* code = parse_code_block();
+    if(ast_stmts_is_empty(code)){
         if(type->subtype->kind != VTYPE_VOID){
-            parser_fail_print("(Semantic fail): Empty code for non-void type.\n");
+            parser_fail_print("Error: Empty code for non-void type.\n");
         }
-        code = create_stmt_empty_block();
     }
     consume_token(TOKEN_RBRACE);
-    return create_ast_decl(var_id, type, 0, code, 0);
+    ast_decls_push_fn(decls, var_id, type, code);
 }
-struct ast_decl *parse_arr_init_decl(char* var_id, struct ast_vtype *type){
-    /* { expr1, expr2, ... [,] } */
+
+void parse_arr_init_decl(struct ast_decls *decls, struct ast_vtype *type){
+    /* { [expr,]* } */
     consume_token(TOKEN_LBRACE);
     struct ast_expr *arr_list = NULL;
     struct ast_expr **tail = &arr_list;
@@ -73,131 +69,55 @@ struct ast_decl *parse_arr_init_decl(char* var_id, struct ast_vtype *type){
         advance_token(); /* COMMA - note trailing commas are allowed*/
     }
     consume_token(TOKEN_RBRACE);
-    return create_ast_decl(var_id, type, arr_list, 0, 0);
+    ast_decls_push_nonfn(decls, var_id, type, arr_list);
 }
-struct ast_decl *parse_decl(){
+void parse_decl(struct ast_decls *decls){
     /* empty declarations are allowed */
     while(peek_token() == TOKEN_SEMICOLON){
         advance_token();
     }
-    /* id: type [= value]*/
+    /* id: type [= value]; */
     struct ast_decl *res;
+    
     char* var_id = get_token_text();
     consume_token(TOKEN_ID);
     consume_token(TOKEN_COLON);
-    struct ast_vtype *type = parse_type(false, false, false);
+    struct ast_vtype *type = parse_type();
+    
     if(type->kind == VTYPE_STRING && peek_token() != TOKEN_EQUALS){
-        parser_fail_print("(sem fail): all strings must be initialized.\n");
+        parser_fail_print("Error: all strings must be initialized.\n");
     }
+    
     if(peek_token() == TOKEN_EQUALS){
         advance_token(); /* EQUALS */
         if(type->kind == VTYPE_FN){
-            res = parse_fn_init_decl(var_id, type);
+            parse_fn_init_decl(decls, var_id, type);
         } else if(type->kind == VTYPE_ARRAY) {
-            res = parse_arr_init_decl(var_id, type);
+            parse_arr_init_decl(decls, var_id, type);
+            consume_token(TOKEN_SEMICOLON);
         } else {
             struct ast_expr *expr = parse_expression(0);
-            res = create_ast_decl(var_id, type,  expr, 0, 0);
+            ast_decls_push_nonfn(var_id, type,  expr);
             consume_token(TOKEN_SEMICOLON);
         }
     } else if(type->kind == VTYPE_FN && peek_token() == TOKEN_LBRACE){
         /* function initialise without equals */
-        res = parse_fn_init_decl(var_id, type);
+        parse_fn_init_decl(decls, var_id, type);
     }else{
-        res = create_ast_decl(var_id, type, 0, 0, 0);
+        if(type->kind == VTYPE_FN){
+            ast_decls_push_fn(decls, var_id, type, NULL);
+        }else{
+            ast_decls_push_nonfn(decls, var_id, type, NULL);
+        }
         consume_token(TOKEN_SEMICOLON);
     }
-    return res;
 }
 
 
-
-
-struct ast_vtype *parse_type_array(bool is_in_array, bool is_in_function, bool is_in_params){
-    if(is_in_function){
-        parser_fail_print("Returning arrays is not yet supported.\n");
-    }
-#if I_SUCK_AT_NESTED_ARRAYS
-    if(is_in_array){
-        parser_fail_print("Nested arrays not yet supported.\n");
-    }
-#endif
-    /* parse "array[sz]" */
-    advance_token(); /* ARRAY */
-    consume_token(TOKEN_LBRACK);
-    consume_token(TOKEN_LIT_INT);
-    int arr_sz = atoi(get_token_text());
-    if(arr_sz < 0){
-        parser_fail_print("Semantic fail: array size < 0.\n");
-    }
-    consume_token(TOKEN_RBRACK);
-    return create_ast_vtype_array(arr_sz, parse_type(true, is_in_function, is_in_params));
-}
-
-struct ast_vtype *parse_type_fn(bool is_in_array, bool is_in_function, bool is_in_params){
-    /* function [return type] ( [arg: type,]* ) */
-    advance_token(); /* FUNCTION */
-    if(is_in_array || is_in_function || is_in_params){
-        parser_fail_print("Functional language features not yet supported.\n");
-    }
-    struct ast_vtype *ret_vtype = parse_type(is_in_array, true, is_in_params);
-    consume_token(TOKEN_LPAREN);
-    struct ast_param_list *args = NULL;
-    struct ast_param_list **tail = &args;
-    while(peek_token() != TOKEN_RPAREN){
-        consume_token(TOKEN_ID);
-        char* arg_id = get_token_text();
-        consume_token(TOKEN_COLON);
-        struct ast_vtype *arg_type = parse_type(is_in_array,is_in_function,true);
-        *tail = create_param_arg(arg_id, arg_type);
-        tail = &(*tail)->next;
-        if(peek_token() != TOKEN_COMMA){
-            break;
-        }
-        advance_token(); /* COMMA */
-    }
-    consume_token(TOKEN_RPAREN);
-    return create_ast_vtype_fn(ret_vtype, args);
-}
-
-struct ast_vtype *parse_type(bool is_in_array, bool is_in_function, bool is_in_params){
-    /* 
-     * No custom types yet, so this is (mostly) easy.
-     */
-    struct ast_vtype *res;
-    lex_token_t l = peek_token();
-    if(l == TOKEN_KW_INT){
-        res = create_ast_vtype_normal(VTYPE_INT);
-        advance_token();
-    }else if(l == TOKEN_KW_BOOL){
-        res = create_ast_vtype_normal(VTYPE_BOOL);
-        advance_token();
-    }else if(l == TOKEN_KW_CHAR){
-        res = create_ast_vtype_normal(VTYPE_CHAR);
-        advance_token();
-    }else if(l == TOKEN_KW_STRING){
-        res = create_ast_vtype_normal(VTYPE_STRING);
-        advance_token();
-    }else if(l == TOKEN_KW_VOID){
-        if(!is_in_function){
-            parser_fail_print("(Semantic) fail: voids are only for function return.\n");
-        }
-        res = create_ast_vtype_normal(VTYPE_VOID);
-        advance_token();
-    }else if(l == TOKEN_KW_ARRAY){
-        res = parse_type_array(is_in_array, is_in_function, is_in_params);
-    }else if(l == TOKEN_KW_FUNCTION){
-        res = parse_type_fn(is_in_array, is_in_function, is_in_params);
-    }else{
-        parser_fail_print("Expected a type but got %s\n", token_to_string[l]);
-    }
-    return res;
-}
-
-
-
+/* === parse statements === */
 
 struct ast_stmt *parse_stmt_if(){ 
+    /* if ( expr ) stmt [else stmt] */ 
     advance_token(); /* if */
     consume_token(TOKEN_LPAREN);
     struct ast_expr *cond = parse_expression(0);
@@ -208,10 +128,11 @@ struct ast_stmt *parse_stmt_if(){
         struct ast_stmt *else_code = parse_statement();
         return create_stmt_ifelse(cond, main_code, else_code);
     }
-    return create_stmt_ifelse(cond, main_code, 0);
+    return create_stmt_ifelse(cond, main_code, NULL);
 }
 
 struct ast_stmt *parse_stmt_for(){
+    /* for ( [expr] ; [expr] ; [expr] ) stmt */
     advance_token(); /* FOR */
     consume_token(TOKEN_LPAREN);
 
@@ -231,24 +152,11 @@ struct ast_stmt *parse_stmt_for(){
         next_expr = parse_expression(0);
     }
     consume_token(TOKEN_RPAREN);
-    auto main_code = parse_statement();
+    struct ast_stmt *main_code = parse_statement();
     return create_stmt_for(init, main_cond, next_expr, main_code);
 }
 
 struct ast_stmt *parse_statement(){
-    /*
-     * Statements currently can be:
-     *  - print statements (currently one expression)
-     *  - if-else statements
-     *  - for statements
-     *  - code blocks
-     *  - expressions
-     *  - local declarations
-     *  - return statements
-     *  - empty (just a semicolon)
-     * We require a potential lookahead token to determine if it's a declaration.
-     */
-
     struct ast_stmt *res = 0;
     lex_token_t cur_token = peek_token();
     while(cur_token == TOKEN_SEMICOLON){
@@ -298,13 +206,13 @@ struct ast_stmt *parse_statement(){
             break;
         case TOKEN_KW_RETURN:
             /* return [expr]; */
-            advance_token();
+            advance_token(); /* return */
             if(peek_token() != TOKEN_SEMICOLON){
                 struct ast_expr *main_expr = parse_expression(0);
                 consume_token(TOKEN_SEMICOLON);
                 res = create_stmt_return(main_expr);
             }else{
-                advance_token(); /* SEMICOLON */
+                advance_token(); /* ; */
                 res = create_stmt_return(NULL);
             }
             break;
@@ -317,4 +225,74 @@ struct ast_stmt *parse_statement(){
     }
     return res;
 }
+
+
+/* === parse types === */
+
+
+struct ast_vtype *parse_type_array(){
+    /* array \[ sz \] type */
+    advance_token(); /* ARRAY */
+    consume_token(TOKEN_LBRACK);
+    if(peek_token() != TOKEN_LIT_INT){
+        parser_fail_print("Expected integer size in array type.\n");
+    }
+    int arr_sz = atoi(get_token_text());
+    advance_token(); /* LIT_INT */
+    consume_token(TOKEN_RBRACK);
+    return create_ast_vtype_array(arr_sz, parse_type());
+}
+
+struct ast_vtype *parse_type_fn(){
+    /* function [return type] ( [arg: type,]* ) */
+    advance_token(); /* FUNCTION */
+    struct ast_vtype *ret_vtype = parse_type();
+    consume_token(TOKEN_LPAREN);
+    struct ast_param_list *args = NULL;
+    struct ast_param_list **tail = &args;
+    while(peek_token() != TOKEN_RPAREN){
+        consume_token(TOKEN_ID);
+        char* arg_id = get_token_text();
+        consume_token(TOKEN_COLON);
+        struct ast_vtype *arg_type = parse_type();
+        *tail = create_param_arg(arg_id, arg_type);
+        tail = &(*tail)->next;
+        if(peek_token() != TOKEN_COMMA){
+            break;
+        }
+        advance_token(); /* COMMA */
+    }
+    consume_token(TOKEN_RPAREN);
+    return create_ast_vtype_fn(ret_vtype, args);
+}
+
+struct ast_vtype *parse_type(){
+    struct ast_vtype *res;
+    lex_token_t l = peek_token();
+    if(l == TOKEN_KW_INT){
+        res = create_ast_vtype_normal(VTYPE_INT);
+        advance_token();
+    }else if(l == TOKEN_KW_BOOL){
+        res = create_ast_vtype_normal(VTYPE_BOOL);
+        advance_token();
+    }else if(l == TOKEN_KW_CHAR){
+        res = create_ast_vtype_normal(VTYPE_CHAR);
+        advance_token();
+    }else if(l == TOKEN_KW_STRING){
+        res = create_ast_vtype_normal(VTYPE_STRING);
+        advance_token();
+    }else if(l == TOKEN_KW_VOID){
+        res = create_ast_vtype_normal(VTYPE_VOID);
+        advance_token();
+    }else if(l == TOKEN_KW_ARRAY){
+        res = parse_type_array();
+    }else if(l == TOKEN_KW_FUNCTION){
+        res = parse_type_fn();
+    }else{
+        parser_fail_print("Expected a type but got %s\n", token_to_string[l]);
+    }
+    return res;
+}
+
+
 

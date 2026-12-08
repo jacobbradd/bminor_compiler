@@ -82,17 +82,17 @@ struct ast_stmt *create_stmt_print(struct ast_expr *main_expr){
 /* ast_stmts */
 
 struct ast_stmts *ast_stmts_init(){
-    struct ast_stmts *stmts = calloc(1, sizeof(*stmts));
+    struct ast_stmts *stmts = mem_arena_calloc(arena, 1, sizeof(*stmts));
     if(stmts == NULL){
         perror("calloc");
         exit(1);
     }
-    stmts->stmt_list = calloc(1, sizeof(*stmts->stmt_list));
+    stmts->stmt_list = mem_arena_calloc(arena, 4, sizeof(*stmts->stmt_list));
     if(stmts->stmt_list == NULL){
         perror("calloc");
         exit(1);
     }
-    stmts->capacity = 1;
+    stmts->capacity = 4;
     return stmts;
 }
 
@@ -103,14 +103,12 @@ void ast_stmts_destroy(struct ast_stmts *stmts){
 }
 
 void ast_stmts_resize(struct ast_stmts *stmts){
-    struct ast_stmt **new_world = calloc(stmts->capacity * 2, sizeof(*new_world));
-    if(new_world == NULL){
+    stmts->stmt_list = mem_arena_realloc(arena, stmts->stmt_list,
+        stmts->capacity * 2 * sizeof(*stmts->stmt_list));
+    if(stmts->stmt_list == NULL){
         perror("calloc");
         exit(1);
     }    
-    memcpy(new_world, stmts->stmt_list, stmts->capacity * sizeof(*stmts->stmt_list));
-    free(stmts->stmt_list);
-    stmts->stmt_list = new_world;
     stmts->capacity *= 2;
 }
 

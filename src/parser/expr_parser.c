@@ -10,6 +10,7 @@
 #include "ast.h"
 #include "token_stream.h"
 #include "parser.h"
+#include "debug_utilities.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -262,7 +263,7 @@ struct ast_expr *parse_expression(int right_binding_power){
     }else if(cur_token == TOKEN_LIT_CHAR){
         left = create_expr_lit_char(get_token_text()[0]);
         advance_token();
-    }else if(cur_token == TOKEN_LIT_STRING){
+    }else if(cur_token == TOKEN_LIT_STRING){        
         left = create_expr_lit_string(get_token_text());
         advance_token();
     }else if(cur_token == TOKEN_LIT_TRUE){
@@ -282,6 +283,7 @@ struct ast_expr *parse_expression(int right_binding_power){
         lex_token_t t = peek_token();
         left = expr_led(t, left);
     }
+    /* todo have it print last tokens on expression if verbose */
     return left;
 }
 

@@ -37,13 +37,12 @@
 #include <unistd.h>
 #include <stdlib.h>
 
-#include "string_t.h"
 #include "b_minor_lexer.h"
-
 #include "ast.h"
 #include "arena.h"
 #include "parser.h"
 #include "sem_analyser.h"
+#include "sym_registry.h"
 
 #define DEBUGBM(...) if(verbose){printf(__VA_ARGS__);}
 
@@ -61,39 +60,36 @@ void cleanup(){
 int main(int argc, char **argv){
     bool verbose = false;
     bool lex_verbose = false;
-    char c;
+    int c;
     char output_filename[101] = "compiled.s";
     char *input_filename = NULL;
-    while(optind < argc){
-        while((c = getopt(argc, argv, "lvo:")) != -1){
-            switch(c){
-                case 'l':
-                    lex_verbose = true;
-                    break;
-                case 'v':
-                    verbose = true;
-                    break;
-                case 'o':
-                    if(strlen(optarg) > 100){
-                        fprintf(stderr, "Output filename too long.\n");
-                        exit(1);
-                    }
-                    strcpy(output_filename, optarg);
-                    break;
-                case '?':
-                    fprintf(stderr, "Supported: -v -o.");
+    while((c = getopt(argc, argv, "lvo:")) != -1){
+        switch(c){
+            case 'l':
+                lex_verbose = true;
+                break;
+            case 'v':
+                verbose = true;
+                break;
+            case 'o':
+                if(strlen(optarg) > 100){
+                    fprintf(stderr, "Output filename too long.\n");
                     exit(1);
-            }
-        }    
-    /* TODO support processing multiple files (loop through each file)*/
-        if (optind < argc) {
-            if(input_filename){
-                fprintf(stderr, "Too many files specified.");
+                }
+                strcpy(output_filename, optarg);
+                break;
+            case '?':
+                fprintf(stderr, "Supported: -v -o.");
                 exit(1);
-            }
-            input_filename = argv[optind];
-            optind++;
-        }    
+        }
+    }
+    /* TODO support processing multiple files (loop through each file)*/
+    if (optind < argc) {
+        if(input_filename){
+            fprintf(stderr, "Too many files specified.");
+            exit(1);
+        }
+        input_filename = argv[optind];
     }
     FILE *in_file;
     if (input_filename){
@@ -102,7 +98,6 @@ int main(int argc, char **argv){
             perror("fopen");
             exit(1);
         }
-
     }else{
         in_file = stdin;
     }
@@ -115,31 +110,28 @@ int main(int argc, char **argv){
     DEBUGBM("Lexed successfully.\n");
     
     /* parsing */
+    /* set up arena, ast and vtypes */
     arena = mem_arena_init();
-    if(arena == NULL){
-        fprintf(stderr, "Fatal: failed to set up arena.\n");
-        exit(1);
-    }
     atexit(cleanup);
     ast_setup(arena);
+    struct type_registry *tyr = vtype_init();
     
     FILE *lexed_file = fopen(lexed_filename, "r");
     if(lexed_file == NULL){
         perror("fopen");
         exit(1);
     }
+    
     struct ast_decls *program_ast = parse_program(lexed_file);
     fclose(lexed_file);
     if(remove(lexed_filename) != 0){
         perror("remove");
         exit(1);
     }
-    DEBUGBM("Parse success.\n");
-    printf("Exiting\n");
-    return 0;
-    
-    /* semantic analysis 
-    sem_analyse(program_ast);
+    DEBUGBM("Parsed succesfully.\n");
+    /* semantic analysis  */
+    sym_registry_init();
+    sem_analyse(program_ast, tyr);
     DEBUGBM("Passed type-checking.\n");
     
     /* control flow ( :( ) 

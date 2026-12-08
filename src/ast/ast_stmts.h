@@ -64,11 +64,10 @@ struct ast_stmt *create_stmt_blck(struct ast_stmts *main_code);
 struct ast_stmt *create_stmt_return(struct ast_expr *main_expr);
 struct ast_stmt *create_stmt_print(struct ast_expr *main_expr);
 
-
 struct ast_stmts *ast_stmts_init();
 void ast_stmts_destroy(struct ast_stmts *stmts);
 
-bool ast_stmts_is_empty(struct ast_stmts * stmts);
+bool ast_stmts_is_empty(struct ast_stmts *stmts);
 void ast_stmts_next(struct ast_stmts *stmts);
 void ast_stmts_reset(struct ast_stmts *stmts);
 void ast_stmts_push(struct ast_stmts *stmts, struct ast_stmt *stmt);

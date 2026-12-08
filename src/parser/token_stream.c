@@ -47,7 +47,7 @@ void read_token(struct token_data *td){
 /* th primitives */
 
 struct token_data *th_read(struct token_history *th){
-    assert(th->count != 0);
+    assert(th->count != 0 && "zero tokens in history");
     return &th->data[(th->tail + 9)%10];
 }
 lex_token_t th_read_id(struct token_history *th){
@@ -101,17 +101,16 @@ void token_stream_init(FILE *fp){
     }
     stream = fp;
     arena = mem_arena_init();
-    if(!arena){
+    if(arena == NULL){
         fprintf(stderr, "Failed to set up arena.\n");
         exit(1);
     }
     input = calloc(1, sizeof(*input));
-    if(!input){
+    if(input == NULL){
         fprintf(stderr, "Failed to calloc token stream.\n");
         exit(1);
     }
     input->has_next = false;
-    advance_token();
 }
 
 lex_token_t peek_token(){

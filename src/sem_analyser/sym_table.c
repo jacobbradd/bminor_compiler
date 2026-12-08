@@ -1,4 +1,8 @@
-
+/*
+ * sym_table.c
+ * As before, we only need one table at a time, so it's singleton time.
+ *
+ */
 
 
 #include <stdlib.h>
@@ -6,193 +10,275 @@
 #include <stdint.h>
 #include <string.h>
 #include <assert.h>
+#include <stdbool.h>
 #include "ast.h"
+
 #include "sym_table.h"
+#include "sym_registry.h"
+#include "symbol.h"
+#include "symbol_defs.h"
 
 
-/* ====== helpers ====== */
-void _sym_free(struct Symbol *s){
-    free(s);
+static struct sym_table *table = NULL;
+static type_id cur_fn_ret;
+
+
+void sym_table_init(){
+    assert(sym_registry_is_initialised());
+	table = calloc(1, sizeof(*table));
+	if(table == NULL){
+		perror("calloc");
+		exit(1);
+	}
+	table->stack = calloc(8, sizeof(*table->stack));
+	if(table->stack == NULL){
+		perror("calloc");
+		exit(1);
+	}
+    cur_fn_ret = VTYPE_INVALID;
+	table->capacity = 8;
+	sym_table_enter();
 }
 
-void _sym_list_free(struct SymbolList *sl){
-    for(int i = 0; i < sl->sz; i++){
-        if(sl->sym_list[i]) _sym_free(sl->sym_list[i]);
-    }
-    free(sl);
-}
-
-uint32_t _hash_fn(char *name, unsigned size){
-    /* Attempt at wyhash - size is a power of 2 here*/
-    uint64_t seed = 0xa0761d6478bd642fULL;
-    __uint128_t r;
-    size_t i =strlen(name);
-    for(; i >= 8; i-=8, name += 8){
-        uint64_t v;
-        memcpy(&v, name, 8);
-        r = (__uint128_t)(v ^ 0xe7037ed1a0b428dbULL) * seed;
-        seed = (uint64_t)(r ^ (r >> 64));
-    }
-    uint64_t tail = 0;
-    for(size_t j = 0; j < i; j++){
-        tail = (tail << 8) | name[j];
-    }
-    r = (__uint128_t)(tail ^ 0x8ebc6af09c88c6e3ULL) * (seed ^ i);
-    return (uint32_t)(r ^ (r >> 64)) & (size - 1);
-}
-/*
-uint32_t _hash_fn(char *name, unsigned size){
-    //This is FNV plus some bad murmur-style xoring
-    //size is assumed to be a power of 2
-    uint64_t res = 0xcbf29ce484222325;
-    for(int i = 0; name && name[i]; i++){
-        res ^= name[i];
-        res *= 0x00000100000001b3;
-    }
-    uint32_t inp = (uint32_t)(res ^ (res >> 32));
-    inp ^= inp >> 16;
-    inp *= 0x85ebca6b;
-    inp ^= inp >> 13;
-    inp *= 0xc2b2ae35;
-    inp ^= inp >> 16;
-    return inp & (size - 1);
-}*/
-
-void _sym_list_resize(struct SymbolList *sl){
-    int old_max = sl->max_sz;
-    sl->max_sz *= 2;
-    struct Symbol * *new_world = calloc(sl->max_sz, sizeof(*(sl->sym_list)));
-    for(int i = 0; i < old_max; i++){
-        if(sl->sym_list[i]){
-            uint32_t lookup = _hash_fn(sl->sym_list[i]->name, sl->max_sz);
-            while(new_world[lookup]) {
-                lookup = (lookup + 1)%(sl->max_sz);
-            }
-            new_world[lookup] = sl->sym_list[i];
-        }
-    }
-    free(sl->sym_list);
-    sl->sym_list = new_world;
-}
-
-/* ====== interface ====== */
-
-struct SymbolTable *create_sym_table(){
-    struct SymbolTable *res = calloc(1, sizeof(*res));
-    res->sym_stack = malloc(1 * sizeof(*(res->sym_stack)));
-    res->sz = 0;
-    res->max_sz = 1;
-    res->reg_count = 0;
-    return res;
+void sym_table_teardown(){
+	while(table->size > 0){
+		sym_table_exit();
+	}
+	free(table->stack);
+	free(table);
+	table = NULL;
 }
 
 
-struct SymbolList *sym_table_get(struct SymbolTable *st, int index){
-    return st->sym_stack[index];
+static void sym_table_resize(){
+	assert(table->stack->capacity <= 1024);
+	table->stack = realloc(table->stack, 2*table->capacity*sizeof(*table->stack));
+	if(table->stack == NULL){
+		perror("calloc");
+		exit(1);
+	}
+	table->capacity *= 2;
 }
 
-void sym_table_enter(struct SymbolTable *st){
-    auto sl = create_sym_list();
-    sym_table_push(st, sl);
+void sym_table_enter(){
+	if(table->size == table->capacity){
+		sym_table_resize();
+	}
+	size_t scope = table->size;
+    struct sym_map *sm = &table->stack[scope];
+    sm->entries = calloc(512, sizeof(*sm->entries));
+	if(sm->entries == NULL){
+		perror("calloc");
+		exit(1);
+	}
+    sm->size = 0;
+    sm->capacity = 512;
+	table->size++;
 }
 
-void sym_table_push(struct SymbolTable *st, struct SymbolList* sl){
-    if(st->sz >= st->max_sz/2){
-        st->sym_stack = realloc(st->sym_stack, st->max_sz*2*sizeof(*(st->sym_stack)));
-        st->max_sz *= 2;
-    }
-    st->sym_stack[st->sz] = sl;
-    st->sz++;
+void sym_table_enter_fn(type_id ret_type){ 
+	sym_table_enter();
+    cur_fn_ret = ret_type;    
 }
 
-void sym_table_pop(struct SymbolTable *st){
-    assert(st->sz > 0);
-    _sym_list_free(st->sym_stack[st->sz-1]);
-    st->sym_stack[st->sz-1] = NULL;
-    st->sz--;
-    if(st->sz == 1){
-        st->reg_count = 0;
-    }
+void sym_table_exit(){
+	assert(table->size > 0);
+	size_t scope = table->size - 1;
+	free(table->stack[scope].entries);
+	table->size--;
 }
 
-
-struct SymbolList *create_sym_list(){
-    struct SymbolList *res = calloc(1, sizeof(*res));
-    res->sym_list = calloc(16, sizeof(*(res->sym_list)));
-    res->sz = 0;
-    res->max_sz = 16;
-    return res;
+void sym_table_exit_fn(){
+    sym_table_exit();
+    table->cur_fn_ret = (type_id) VTYPE_INVALID;
 }
 
-
-void sym_list_insert(
-    struct SymbolTable *st,
-    char *name,
-    int scope_level,
-    struct ast_vtype *type,
-    bool is_param,
-    bool is_defined
-){
-    auto sl = sym_table_get(st, scope_level);
-    if(sl->sz >= 3*sl->max_sz/4-1){
-        _sym_list_resize(sl);
-    }
-    uint32_t lookup = _hash_fn(name, sl->max_sz);
-    while(sl->sym_list[lookup] && strcmp(sl->sym_list[lookup]->name, name)){
-        lookup = (lookup + 1) % sl->max_sz;
-    }
-    struct Symbol *s = calloc(1, sizeof(*s));
-    if(sl->sym_list[lookup] == 0){
-        s->reg_pos = st->reg_count;
-        if(st->sz > 1) {
-            if(is_param){
-                st->num_args++;
-            }else{
-                st->reg_count++;
-            }
-        }
-    }
-    s->name = name;
-    s->scope_level = scope_level;
-    s->type = type;
-    s->is_param = is_param;
-    if(s->is_param) {
-        s->param_pos = st->num_args;
-    }
-    s->is_defined = is_defined;
-    sl->sym_list[lookup] = s;
-    sl->sz++;
+type_id sym_table_fn_get_ret_type(){
+    return table->cur_fn_ret;
 }
 
-bool sym_list_find(struct SymbolList *st, char *name){
-    uint32_t lookup = _hash_fn(name, st->max_sz);
-    while(st->sym_list[lookup] && strcmp(st->sym_list[lookup]->name, name)){
-        lookup = (lookup + 1) % st->max_sz;
-    }
-    if(!st->sym_list[lookup]){
-        return false;
-    }
-    return true;
+inline bool sym_table_is_global_scope(){
+	return table->size == 1;
 }
 
-struct Symbol *sym_list_get(struct SymbolList *st, char *name){
-    uint32_t lookup = _hash_fn(name, st->max_sz);
-    while(st->sym_list[lookup] && strcmp(st->sym_list[lookup]->name, name)){
-        lookup = (lookup + 1) % st->max_sz;
+size_t sym_table_get_scope(){
+	assert(table->size > 0);
+	return table->size - 1;
+}
+
+struct sym_lres sym_table_lookup(char *name){
+	/* walk backwards through scope */
+	assert(table->size > 0);
+	size_t scope = table->size;
+	while(scope > 0){
+        scope--;
+		struct sm_entry *res = sym_map_lookup(&table->stack[scope], name);
+		if(res != NULL){
+			return (struct sym_lres) {res->id, scope, res->is_defined};
+		}
+	}
+	return (struct sym_lres) {SYMBOL_INVALID, 0, 0};
+}
+
+bool sym_table_has_in_top(char *name){
+	assert(table->size > 0);
+	size_t scope = table->size - 1;
+    struct sm_entry *res = sym_map_lookup(&table->stack[scope], name);
+    if(res != NULL){
+        return true;
     }
-    assert(st->sym_list[lookup] != NULL);
-    return st->sym_list[lookup];
+	return false;
+}
+
+struct sym_lres sym_table_lookup_fn(char *name){
+	assert(table->size > 0);
+    struct sm_entry *res = sym_map_lookup(&table->stack[0], name);
+    if(res != NULL){
+        return (struct sym_lres) {res->id, 0, res->is_defined};
+    }
+	return (struct sym_lres) {SYMBOL_INVALID, 0, 0};
+}
+
+sym_id sym_table_insert(char *name, type_id type, bool is_def){
+	assert(table->size > 0);
+	if(table->size == table->capacity){
+		sym_table_resize();
+	}
+	/* insert in highest scope */
+	size_t scope = table->size - 1;
+	return sym_map_insert(&table->stack[scope], name, type,
+		sym_table_is_global_scope() ? LOC_GLOBAL : LOC_LOCAL, is_def);
+}
+sym_id sym_table_insert_fn(char *name, type_id type, bool is_def){
+	assert(table->size > 0);
+	if(table->size == table->capacity){
+		sym_table_resize();
+	}
+	return sym_map_insert_fn(&table->stack[0], name, type, is_def);
 }
 
 
-struct Symbol * sym_table_lookup(struct SymbolTable *st, char* name){
-    int stack_lvl = st->sz - 1;
-    while(stack_lvl >= 0 && !sym_list_find(sym_table_get(st, stack_lvl), name)){
-        stack_lvl--;
-    }
-    if(stack_lvl >= 0){
-        return sym_list_get(sym_table_get(st, stack_lvl), name);
-    }else{
-        return 0;
-    }
+sym_id sym_table_insert_arg(char *name, type_id type){
+	assert(table->size > 0);
+	if(table->size == table->capacity){
+		sym_table_resize();
+	}
+	/* insert in highest scope */
+	size_t scope = table->size - 1;
+	return sym_map_insert(&table->stack[scope], name, type, LOC_PARAM, false);
+}
+
+
+
+/* ====== sym_map ====== */
+
+/* == helpers == */
+
+extern uint32_t hash_fn(const void *data, size_t len);
+
+static uint32_t hash_string(const char* name, unsigned size){
+	assert((size > 0) && ((size & (size-1)) == 0));
+	/* size assumed a power of 2 */
+	uint32_t h = hash_fn(name, strlen(name));
+	return h & (size - 1);
+}
+
+
+static void sym_map_insert_no_resize(struct sym_map *sm, struct sm_entry *ent){
+	/* assumes all keys are unique */
+	assert(ent != NULL && ent->name != NULL);
+	uint32_t h = hash_string(ent->name, sm->capacity);
+	while(sm->entries[h].name){
+		h = (h+1) & (sm->capacity - 1); 
+	}
+	sm->entries[h] = *ent;
+	sm->size++;
+}
+
+static void sym_map_resize(struct sym_map *sm){
+	size_t old_cap = sm->capacity;
+	struct sm_entry *old_entries = sm->entries;
+	sm->capacity *= 2;
+	sm->entries = calloc(sm->capacity, sizeof(*sm->entries));
+	if(sm->entries == NULL){
+		perror("calloc");
+		exit(1);
+	}
+	for(size_t i = 0; i < old_cap; i++){
+		if(old_entries[i].name != NULL){
+			sym_map_insert_no_resize(sm, &old_entries[i]);
+		}
+	}
+}
+
+/* == interface == */
+struct sym_map *sym_map_init(){
+	struct sym_map *sm = calloc(1, sizeof(*sm));
+	if(sm == NULL){
+		perror("calloc");
+		exit(1);
+	}
+	sm->entries = calloc(512, sizeof(*sm->entries));
+	if(sm->entries == NULL){
+		perror("calloc");
+		exit(1);
+	}
+	sm->capacity = 512;
+	return sm;
+}
+
+void sym_map_teardown(struct sym_map *sm){
+	free(sm->entries);
+	free(sm);
+}
+
+struct sm_entry *sym_map_lookup(struct sym_map *sm, char *name){
+	uint32_t h = hash_string(name, sm->capacity);
+	while(sm->entries[h].name){
+		if(strcmp(sm->entries[h].name, name) == 0){
+			return &sm->entries[h];
+		}
+		h = (h+1) & (sm->capacity - 1); 
+	}
+	return NULL;
+}
+
+sym_id sym_map_insert(struct sym_map *sm, char *name, type_id type, locality_t loc, bool is_def){
+	if(sm->size == sm->capacity){
+		sym_map_resize(sm);
+	}
+	uint32_t h = hash_string(name, sm->capacity);
+	while(sm->entries[h].name){
+		if(strcmp(sm->entries[h].name, name) == 0){
+            sm->entries[h].is_defined = sm->entries[h].is_defined || is_def;
+			return sm->entries[h].id;
+		}
+		h = (h+1) & (sm->capacity - 1); 
+	}
+	sym_id new_id = register_symbol(name, type, loc);
+	sm->entries[h].name = name;
+	sm->entries[h].id = new_id;
+    sm->entries[h].is_defined = is_def;
+	sm->size++;
+	return new_id;
+}
+
+sym_id sym_map_insert_fn(struct sym_map *sm, char *name, type_id type, bool is_def){
+    if(sm->size == sm->capacity){
+		sym_map_resize(sm);
+	}
+	uint32_t h = hash_string(name, sm->capacity);
+	while(sm->entries[h].name){
+		if(strcmp(sm->entries[h].name, name) == 0){
+            sm->entries[h].is_defined = sm->entries[h].is_defined || is_def;
+			return sm->entries[h].id;
+		}
+		h = (h+1) & (sm->capacity - 1); 
+	}
+	sym_id new_id = register_symbol(name, type, LOC_GLOBAL);
+	sm->entries[h].name = name;
+	sm->entries[h].id = new_id;
+    sm->entries[h].is_defined = is_def;
+	sm->size++;
+	return new_id;
 }

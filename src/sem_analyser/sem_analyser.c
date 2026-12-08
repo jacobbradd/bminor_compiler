@@ -13,472 +13,190 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <assert.h>
 
 #include "ast.h"
 #include "sem_analyser.h"
+#include "sem_analyser_expr.h"
 #include "sym_table.h"
+#include "symbol.h"
+#include "sym_registry.h"
 #include "debug_utilities.h"
+#include "type_registry.h"
 
-struct ast_vtype *sem_analyse_expr_arr_member(struct ast_expr *expr, struct SymbolTable *st);
-struct ast_vtype *sem_analyse_expr(struct ast_expr *expr, struct SymbolTable *st);
-void sem_analyse_stmt(struct ast_stmt *stmt, struct SymbolTable *st);
-void sem_analyse_decl(struct ast_decl *decl, struct SymbolTable *st);
+/* TODO remove this */
+static struct type_registry *reg = NULL;
 
-void sem_fail_print(const char * err, ...){
-    va_list args;
-    va_start(args, err);
-    fprintf(stderr, "Semantic fail: ");
-    vfprintf(stderr, err, args);
-    fprintf(stderr, "\n");
-    exit(1);
+static void sem_analyse_stmts(struct ast_stmts *stmts);
+static void sem_analyse_stmt(struct ast_stmt *stmt);
+static void sem_analyse_decl(struct ast_decl *decl);
+
+
+void sem_analyse(struct ast_decls *ast, struct type_registry *_reg){  
+    assert(ast != NULL && _reg != NULL);
+    reg = _reg;
+    sym_table_init();
+    sem_analyser_expr_setup(reg);
+    
+    ast_decls_reset(ast);
+    for(struct ast_decl *decl; (decl = ast_decls_get(ast)); ast_decls_next(ast)){
+        sem_analyse_decl(decl);
+    }
+    assert(sym_table_is_global_scope());
+    /* TODO check if any function or variable hasn't been defined */
+    /* could do it in map teardown? would have to track keys */
+    sem_analyser_expr_teardown();
+    sym_table_teardown();
+    reg = NULL;
 }
 
-/*
- * For now it just prints the expression; I'd like it to write the line and point of failure.
- */
-void _report_failure(struct ast_expr *expr){
-    fprintf(stderr, "Here's the expression that failed:\n");
-    print_ast_expr(expr, true);
-    fprintf(stderr, "\n");
+void sem_analyse_fn_decl_defn(struct ast_decl *decl){  
+    assert(decl != NULL);
+    sym_table_enter(); /* Enter function scope */
+    
+    struct ast_alist *args = decl->fn.args;
+    for(size_t arg = 0; arg < args->capacity; arg++){
+        struct ast_var *cur_arg = ast_alist_get(args, arg);
+        /* Should check no duplicate names.*/
+        char *arg_name = cur_arg->id;
+        if(sym_table_has_in_top(arg_name)){
+            sem_fail_print("Used same function arg name twice.");
+        }
+        cur_arg->sym_id = sym_table_insert_arg(arg_name, cur_arg->type);
+    }
+    sem_analyse_stmts(decl->fn.code);    
+    sym_table_exit(); /* Exit function scope */
 }
 
-
-
-
-
-
-
-
-
-
-
-
-struct ast_vtype *sem_analyse_expr_arr_member(struct ast_expr *expr, struct SymbolTable *st){
-    struct ast_vtype * res = 0;
-    if(expr->left){
-        struct ast_vtype *lt = sem_analyse_expr(expr->left, st);
-        if(expr->right){
-            struct ast_vtype *rt = sem_analyse_expr(expr->right, st);
-            if(!vtype_match(lt, rt->subtype)){
-                sem_fail_print("Inconsistent array member types.");
-            }
-            int az = rt->arr_sz + 1;
-            res = create_ast_vtype_array(az, lt);
-        }else{
-            res = create_ast_vtype_array(1, lt);
+void sem_analyse_fn_decl(struct ast_decl *decl){  
+    assert(decl != NULL);
+    if(!sym_table_is_global_scope()){
+        sem_fail_print("Function arguments in definition don't match declaration.");
+        return;
+    }
+    struct sym_lres found = sym_table_lookup_fn(decl->id);
+    bool is_defined = ast_decl_is_defined(decl);
+    if(!is_symbol(found.id)){
+        decl->sym_id = sym_table_insert_fn(decl->id, decl->type, is_defined);
+        decl->is_global = true;
+        if(is_defined){
+            sem_analyse_fn_decl_defn(decl);
         }
-    }else{
-        if(expr->right){
-            struct ast_vtype * rt = sem_analyse_expr(expr->right, st);
-            int az = rt->arr_sz + 1;
-            res = create_ast_vtype_array(az, 0);
-        }else{
-            res = create_ast_vtype_array(1, 0);
-        }
+        return;
     }
-    expr->type = ast_vtype_copy(res);
-    return res;
-}
-
-struct ast_vtype *sem_analyse_expr_fn_call(struct ast_expr *expr, struct SymbolTable *st){
-    struct ast_vtype *res = 0;
-    auto fn = expr->left;
-    auto found_s = sym_table_lookup(st, fn->name);
-    if(found_s){
-        res = ast_vtype_copy(found_s->type);
-    }else{
-        _report_failure(expr);
-        sem_fail_print("No variable with name %s.", fn->name);
+    if(found.is_defined){
+        sem_fail_print("Function %s already defined.", decl->id);
+        return;
     }
-
-    if(res->kind != VTYPE_FN){
-        _report_failure(expr);
-        sem_fail_print("You're trying to call something that isn't a function.");
+    if(!is_defined){
+        sem_fail_print("Function %s is being declared twice.", decl->id);
+        return;
     }
-    auto goer_args = res->args;
-    auto goer_call = expr->right;
-    //Now arguments
-    while(goer_args && goer_call){
-        auto l = sem_analyse_expr(goer_call->left, st);
-        if(!vtype_match(goer_args->type, l)){
-            _report_failure(expr);
-            sem_fail_print("Incorrect argument matching");
-        }
-        goer_args = goer_args->next;
-        goer_call = goer_call->right;
+    /* type checking */
+    if(decl->type != get_symbol(found.id)->type){
+        sem_fail_print("Function %s signature doesn't match declaration.", decl->id);
+        return;
     }
-    if(goer_args || goer_call){
-        _report_failure(expr);
-        sem_fail_print("Incorrect number of arguments in function.");
-    }
-
-
-    expr->type = ast_vtype_copy(res->subtype);
-    return res->subtype;
-
-}
-char type_lookup[8][10] = {"bool", "int", "char", "string", "array", "function", "void"};
-
-
-
-struct ast_vtype *sem_analyse_expr(struct ast_expr *expr, struct SymbolTable *st){
-    //The actual type-checking
-    //Have to traverse the tree and check everything
-
-    //First of all, must resolve the types of the left and right
-    //This means we must perform a post-order traversal
-    //fn calls and array stuff are the exception really.
-    if(expr->kind == EXPR_ARR_MEMBER){
-        return sem_analyse_expr_arr_member(expr, st);
-    }
-    if(expr->kind == EXPR_INCREMENT || expr->kind == EXPR_DECREMENT){
-        //This is to support double increment: a++ ++ = (a++)++
-        auto goer = expr->left;
-        while(goer->kind == EXPR_INCREMENT || goer->kind == EXPR_DECREMENT){
-            goer = goer->left;
-        }
-        if(goer->kind != EXPR_NAME){
-            sem_fail_print("Trying to increment/decrement a non-variable.");
-        }
-        struct ast_vtype *l =sem_analyse_expr(goer, st); //I'm lazy
-        if(l->kind != VTYPE_INT){
-            sem_fail_print("Trying to increment/decrement a non-integer variable.");
-        }
-        return create_ast_vtype_normal(VTYPE_INT);
-    }
-    if(expr->kind == EXPR_FN_CALL){
-        return sem_analyse_expr_fn_call(expr, st);
-    }
-    if(expr->kind == EXPR_ASSIGN){
-        if(expr->left->kind != EXPR_NAME && expr->left->kind != EXPR_ARR_ACCESS){
-            _report_failure(expr);
-            sem_fail_print("Trying to assign to a non-variable.");
-        }
-        if(expr->left->kind == EXPR_ARR_ACCESS){
-            //TODO "defining" arrays? I think they must be initialized always?
-            struct ast_vtype *l = sem_analyse_expr(expr->left, st);
-            struct ast_vtype *r = sem_analyse_expr(expr->right, st);
-            auto found_s = sym_table_lookup(st, expr->left->left->name);
-            sym_list_insert(st,
-                            expr->left->left->name,
-                            found_s->scope_level,
-                            ast_vtype_copy(found_s->type),
-                            found_s->is_param,
-                            true);
-
-            if(!vtype_match(l, r)){
-                _report_failure(expr);
-                sem_fail_print("Incompatible types in assignment.");
-            }
-            expr->type = ast_vtype_copy(l);
-            return l;
-        }else{
-            struct ast_vtype *l =  sem_analyse_expr(expr->left, st);
-            struct ast_vtype *r = sem_analyse_expr(expr->right, st);
-            auto found_s = sym_table_lookup(st, expr->left->name);
-            sym_list_insert(st,
-                            expr->left->name,
-                            found_s->scope_level,
-                            ast_vtype_copy(found_s->type),
-                            found_s->is_param,
-                            true);
-            //Should I support array/string assignment? Sure...
-            if(!vtype_match(l, r)){
-                _report_failure(expr);
-                sem_fail_print("Incompatible types in assignment.");
-            }
-            expr->type = ast_vtype_copy(l);
-            return l;
-        }
-    }
-
-    struct ast_vtype *l = 0;
-    struct ast_vtype *r = 0;
-    struct ast_vtype *res = 0;
-    if(expr->left) l = sem_analyse_expr(expr->left, st);
-    if(expr->right) r = sem_analyse_expr(expr->right, st);
-    //Now for the fun part.
-    switch(expr->kind){
-        case EXPR_ARR_ACCESS:
-            //Note: cannot do static bound checking due to requiring code execution
-            //This will have to be a runtime exception.
-            if(r->kind != VTYPE_INT){
-                _report_failure(expr);
-                sem_fail_print("Array access index is not an integer.");
-            }
-            res = ast_vtype_copy(l->subtype);
-            break;
-        case EXPR_EQUALITY:
-        case EXPR_INEQUALITY:
-            //TODO only support for INT and CHAR, but could add string/array support
-            if(l->kind != r->kind){
-                sem_fail_print("Incompatible comparison types between %s and %s.",
-                               type_lookup[l->kind],
-                               type_lookup[r->kind]);
-            }
-            if(l->kind != VTYPE_INT && l->kind != VTYPE_CHAR){
-                sem_fail_print("(In)equality not supported for type %s.", type_lookup[l->kind]);
-            }
-            res = create_ast_vtype_normal(VTYPE_BOOL);
-            break;
-        case EXPR_LESS:
-        case EXPR_GREATER:
-        case EXPR_GEQ:
-        case EXPR_LEQ:
-            if(l->kind != VTYPE_INT){
-                _report_failure(expr);
-                sem_fail_print("Cannot do comparison with type %s.", type_lookup[l->kind]);
-            }
-
-            if(r->kind != VTYPE_INT){
-                _report_failure(expr);
-                sem_fail_print("Cannot do comparison with type %s.", type_lookup[r->kind]);
-            }
-            res = create_ast_vtype_normal(VTYPE_BOOL);
-            break;
-        case EXPR_BITNOT:
-        case EXPR_NEGATION:
-            if(l->kind != VTYPE_INT){
-                _report_failure(expr);
-                sem_fail_print("Cannot do arithmetic with type %s.", type_lookup[l->kind]);
-            }
-            res = create_ast_vtype_normal(VTYPE_INT);
-            break;
-        case EXPR_BITAND:
-        case EXPR_BITOR:
-        case EXPR_BITXOR:
-        case EXPR_MULT:
-        case EXPR_DIV:
-        case EXPR_MOD:
-        case EXPR_PLUS:
-        case EXPR_MINUS:
-            if(l->kind != VTYPE_INT){
-                _report_failure(expr);
-                sem_fail_print("Cannot do arithmetic with type %s.", type_lookup[l->kind]);
-            }
-
-            if(r->kind != VTYPE_INT){
-                _report_failure(expr);
-                sem_fail_print("Cannot do arithmetic with type %s.", type_lookup[r->kind]);
-            }
-            res = create_ast_vtype_normal(VTYPE_INT);
-            break;
-        case EXPR_NOT:
-            if(l->kind != VTYPE_BOOL){
-                _report_failure(expr);
-                sem_fail_print("Cannot do boolean logic with type %s.", type_lookup[l->kind]);
-            }
-            res = create_ast_vtype_normal(VTYPE_BOOL);
-            break;
-        case EXPR_AND:
-        case EXPR_OR:
-            //Check if bools
-            if(l->kind != VTYPE_BOOL){
-                _report_failure(expr);
-                sem_fail_print("Cannot do boolean logic with type %s.", type_lookup[l->kind]);
-            }
-
-            if(r->kind != VTYPE_BOOL){
-                _report_failure(expr);
-                sem_fail_print("Cannot do boolean logic  with type %s.", type_lookup[r->kind]);
-            }
-            res = create_ast_vtype_normal(VTYPE_BOOL);
-            break;
-        case EXPR_NAME:
-            auto found_s = sym_table_lookup(st, expr->name);
-            if(found_s == 0){
-                _report_failure(expr);
-                sem_fail_print("No variable with name %s.", expr->name);
-            }
-            if(found_s->is_defined == false && found_s->is_param == false){
-                _report_failure(expr);
-                sem_fail_print("Trying to use an undefined variable %s.", expr->name);
-            }
-            res = ast_vtype_copy(found_s->type);
-            break;
-        case EXPR_LIT_BOOL:
-            res = create_ast_vtype_normal(VTYPE_BOOL);
-            break;
-        case EXPR_LIT_INT:
-            res =  create_ast_vtype_normal(VTYPE_INT);
-            break;
-        case EXPR_LIT_CHAR:
-            res = create_ast_vtype_normal(VTYPE_CHAR);
-            break;
-        case EXPR_LIT_STRING:
-            res = create_ast_vtype_normal(VTYPE_STRING);
-            break;
-        default:
-            break;
-    }
-
-    expr->type = ast_vtype_copy(res);
-    return res;
+    decl->sym_id = sym_table_insert_fn(decl->id, decl->type, true);   
+    decl->is_global = true;
+    sem_analyse_fn_decl_defn(decl);
 }
 
 
-void sem_analyse_stmt(struct ast_stmt *stmt, struct SymbolTable *st){
-    if(!stmt) return;
-    if(stmt->kind == STMT_DECL){
-        if(stmt->decl)
-            sem_analyse_decl(stmt->decl, st);
-    }else if(stmt->kind == STMT_EXPR){
-        if(stmt->main_expr){
-            auto t = sem_analyse_expr(stmt->main_expr, st);
-        }
-    }else if(stmt->kind == STMT_IFELSE){
-        auto t = sem_analyse_expr(stmt->main_expr, st);
-        if(stmt->main_code) {
-            sem_analyse_stmt(stmt->main_code, st);
-        }
-        if(stmt->else_code){
-            sem_analyse_stmt(stmt->else_code, st);
-        }
-    }else if(stmt->kind ==  STMT_BLOCK){
-        sym_table_enter(st);
-        sem_analyse_stmt(stmt->main_code, st);
-        sym_table_pop(st);
-    }else if(stmt->kind == STMT_FOR){
-        sym_table_enter(st);
-        if(stmt->init_expr){
-            auto t = sem_analyse_expr(stmt->init_expr, st);
-        }
-        if(stmt->main_expr){
-            auto t = sem_analyse_expr(stmt->main_expr, st);
-            if(t->kind != VTYPE_BOOL){
-                sem_fail_print("For loop middle expression is not a boolean.");
-            }
-        }
-        if(stmt->next_expr){
-            auto t = sem_analyse_expr(stmt->next_expr, st);
-        }
-        if(stmt->main_code) {
-            sem_analyse_stmt(stmt->main_code, st);
-        }
-        sym_table_pop(st);
-    }else if(stmt->kind == STMT_RETURN){
-        //Probably find this on the symbol table itself??
-        if(st->ret_vtype->kind == VTYPE_VOID){
-            if(stmt->main_expr)
-                sem_fail_print("Returned a value on a void function.");
-        }else{
-            auto ret = sem_analyse_expr(stmt->main_expr, st);
-            if(!vtype_match(st->ret_vtype, ret)){
-                sem_fail_print("Return doesn't match function return.");
-            }
-        }
-    }else if(stmt->kind == STMT_EMPTY_BLOCK){
-    }else if(stmt->kind == STMT_PRINT){
-        auto t = sem_analyse_expr(stmt->main_expr,st);
-    }else{
-        sem_fail_print("Somehow gave a non-existent statement kind. Nice!");
+void sem_analyse_decl(struct ast_decl *decl){     
+    assert(decl != NULL);
+    if(vtype_is_fn(decl->type)){
+        sem_analyse_fn_decl(decl);
+        return;
     }
-    if(stmt->next_stmt)
-        sem_analyse_stmt(stmt->next_stmt, st);
-}
-
-
-void sem_analyse_decl(struct ast_decl *decl, struct SymbolTable *st){
-    /*
-     * Analysis structure:
-     * 1.   Get the id and search the symbol table if it exists.
-     *      Only exception: global functions are allowed to be defined (once) after declaration.
-     * 2.   Insert id into the symbol table with its type.
-     * 3.
-     *      a. If function definition, create new scope and put args on it. Check code.
-     *      b. Otherwise, check that initialization matches type.
-     */
+    /* variable declaration */
     char *name = decl->id;
-    int stack_lvl = st->sz - 1;
-    // Phase 1. Get the id and search the symbol table if it exists.
-    auto found_s = sym_table_lookup(st, decl->id);
-    if(found_s){
-        //Found duplicate symbol. Check if it's a global fn defn.
-        if(decl->type->kind == VTYPE_FN &&
-            st->sz == 1 && decl->code &&
-            !found_s->is_defined
-        ){
-            if(!vtype_match(decl->type, found_s->type))
-                sem_fail_print("Function arguments in definition don't match declaration.");
-        }
-        else if(found_s->scope_level == st->sz-1 ){
-            sem_fail_print("Declared the same variable/function twice.\nVariable: %s", decl->id);
-        }
-    }else{
-        stack_lvl = st->sz-1; //set to highest scope
+    type_id type = decl->type;
+    bool is_def = ast_decl_is_defined(decl);
+    struct sym_lres found = sym_table_lookup(name);
+    if(is_symbol(found.id) && found.scope == sym_table_get_scope()){
+        sem_fail_print("Declared the same variable twice.\nVariable: %s", decl->id);
+        return;
     }
-    // Phase 2. Insert id into the symbol table with its type.
-    if(decl->type->kind == VTYPE_FN){
-        sym_list_insert(st,
-                           name,
-                           stack_lvl,
-                           decl->type,
-                           false,
-                           decl->code != 0);
-    }else{
-        sym_list_insert(st,
-                        name,
-                        stack_lvl,
-                        decl->type,
-                        false,
-                        decl->val != 0);
-    }
-    // Phase 3. Statement and expression matching.
-    if(decl->type->kind == VTYPE_FN && decl->code){
-        //Phase 3. a.
-        //Function definitions should always be global.
-        if(st->sz > 1){
-            sem_fail_print("Function definitions should only be global.");
-        }
-        sym_table_enter(st);
-        stack_lvl++;
-        //Begin function scope
-        st->ret_vtype = decl->type->subtype;
-        struct ast_param_list *args = decl->type->args;
-        while(args){
-            //Should check no duplicate names.
-            char *arg_name = args->name;
-            if(sym_list_find(sym_table_get(st, stack_lvl), arg_name)){
-                sem_fail_print("Used same function arg name twice.");
-            }
-            sym_list_insert(st,
-                            arg_name,
-                            stack_lvl,
-                            args->type,
-                            true,
-                            false);
-            args = args->next;
-        }
-        sem_analyse_stmt(decl->code, st);
-        st->ret_vtype = 0;
-        //End function scope
-        sym_table_pop(st);
-    }else if(decl->type->kind != VTYPE_FN && decl->val){
-        //Phase 3. b.
-        //Normal type-checking.
-        auto newtype = sem_analyse_expr(decl->val, st);
-        if(!vtype_match(decl->type, newtype)){
-            sem_fail_print("Initialization value doesn't match variable type. Types are %s and %s with sizes %i and %i",
-                type_lookup[decl->type->kind], type_lookup[newtype->kind], decl->type->arr_sz, newtype->arr_sz);
+    sym_table_insert(name, type, false);
+    if(is_def){
+        type_id t = sem_analyse_expr(decl->val);
+        /* type checking */
+        if(type != t){
+            /* todo add debug data */
+            sem_fail_print("Initialization value doesn't match type for %s.", decl->id);
 
         }
-        sym_list_insert(st,
-                        name,
-                        stack_lvl,
-                        decl->type,
-                        false,
-                        true);
+        sym_table_insert(name, type, true);
    }
 }
 
-void sem_analyse(struct ast_decls *ast){
-    struct SymbolTable *st = create_sym_table();
-    sym_table_enter(st);
-    ast_decls_reset(ast);
-    struct ast_decl decl;
-    while(decl = ast_decls_get(ast)){
-        sem_analyse_decl(decl, st);
-        ast_decls_next(ast);
+void sem_analyse_stmts(struct ast_stmts *stmts){ 
+    assert(stmts != NULL);
+    ast_stmts_reset(stmts);
+    for(struct ast_stmt *stmt; (stmt = ast_stmts_get(stmts)); ast_stmts_next(stmts)){
+        sem_analyse_stmt(stmt);
     }
-    sym_table_pop(st);
 }
+
+void sem_analyse_stmt(struct ast_stmt *stmt){
+    assert(stmt != NULL);
+    if(stmt->kind == STMT_DECL){
+        if(stmt->decl)
+            sem_analyse_decl(stmt->decl);
+    }else if(stmt->kind == STMT_EXPR){
+        if(stmt->expr){
+            sem_analyse_expr(stmt->expr);
+        }
+    }else if(stmt->kind == STMT_IFELSE){
+        sem_analyse_expr(stmt->ifelst.condn);
+        if(stmt->ifelst.true_code) {
+            sem_analyse_stmt(stmt->ifelst.true_code);
+        }
+        if(stmt->ifelst.else_code){
+            sem_analyse_stmt(stmt->ifelst.else_code);
+        }
+    }else if(stmt->kind ==  STMT_BLOCK){
+        sym_table_enter();
+        sem_analyse_stmts(stmt->code_block);
+        sym_table_exit();
+    }else if(stmt->kind == STMT_FOR){
+        sym_table_enter();
+        if(stmt->forst.init_expr){
+            sem_analyse_expr(stmt->forst.init_expr);
+        }
+        if(stmt->forst.condn){
+            type_id t = sem_analyse_expr(stmt->forst.condn);
+            if(vtype_prim(tyr_get(reg, t)) != VTYPE_BOOL){
+                sem_fail_print("For loop middle expression is not a boolean.");
+            }
+        }
+        if(stmt->forst.next_expr){
+            sem_analyse_expr(stmt->forst.next_expr);
+        }
+        if(stmt->forst.code) {
+            sem_analyse_stmt(stmt->forst.code);
+        }
+        sym_table_exit();
+    }else if(stmt->kind == STMT_RETURN){
+        type_id ret;
+        if(stmt->ret_expr){
+            ret = sem_analyse_expr(stmt->ret_expr);
+        }else{
+            ret = (type_id) VTYPE_VOID;
+        }
+        /* type check return value */
+        if(sym_table_fn_get_ret_type() != ret){
+            if(ret == (type_id) VTYPE_VOID){
+                sem_fail_print("Returned a value on a void function.");                
+            }else{
+                sem_fail_print("Return type doesn't match function return.");
+            }
+        }
+    }else if(stmt->kind == STMT_PRINT){
+        sem_analyse_expr(stmt->print_expr);
+    }else{
+        sem_fail_print("Somehow gave a non-existent statement kind. Nice!");
+    }
+}
+

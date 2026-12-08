@@ -1,56 +1,63 @@
+/*
+ * sym_table.h
+ * This is an "internal" class for semantic analysis.
+ * Current setup is this is a stack<map<id, symbol>>.
+ * Actual symbols are stored in symbol registry.
+ */
 
 #ifndef __SYM_TABLE_H
 #define __SYM_TABLE_H
-
+#include "vtype_defs.h"
+#include "symbol_defs.h"
 #include <stdint.h>
-struct ast_vtype;
+#include <stddef.h>
+#include <stdbool.h>
 
-struct Symbol{
-    char *name;
-    int scope_level; //0 means global. This is redundant.
-    struct ast_vtype *type;
-    bool is_param;
-    bool is_defined; //declarations
-    int reg_pos;
-    int param_pos;
+struct sm_entry{
+	char *name;
+	sym_id id;
+    bool is_defined; /* for functions */
 };
 
-//Hash
-struct SymbolList{
-    struct Symbol* *sym_list;
-    unsigned sz;
-    unsigned max_sz;
+struct sym_map{
+    struct sm_entry *entries;
+    size_t size;
+    size_t capacity;
 };
 
-//Stack of SymbolList: really an array due to needing random access for name resolution
-struct SymbolTable{
-    struct SymbolList **sym_stack;
-    struct ast_vtype *ret_vtype; //for function scope
-    unsigned sz;
-    unsigned max_sz;
-    int reg_count;
-    int num_args;
+struct sym_lres{
+    sym_id id;
+    size_t scope;
+    bool is_defined;
 };
 
-struct SymbolTable *create_sym_table();
-struct SymbolList *sym_table_get(struct SymbolTable *st, int index);
-void sym_table_enter(struct SymbolTable *st);
-void sym_table_push(struct SymbolTable *st, struct SymbolList* sl);
-void sym_table_pop(struct SymbolTable *st);
-struct Symbol *sym_table_lookup(struct SymbolTable *st, char* name);
+struct sym_table{
+    struct sym_map *stack;
+    size_t size;
+    size_t capacity;
+    type_id cur_fn_ret;
+};
 
+size_t sym_table_get_scope();
+bool sym_table_is_global_scope();
+type_id sym_table_fn_get_ret_type();
+sym_id sym_table_insert(char *name, type_id type, bool is_def);
+sym_id sym_table_insert_fn(char *name, type_id type, bool is_def);
+sym_id sym_table_insert_arg(char *name, type_id type);
+struct sym_lres sym_table_lookup(char *name);
+bool sym_table_has_in_top(char *name);
+struct sym_lres sym_table_lookup_fn(char *name);
 
-struct SymbolList *create_sym_list();
-void sym_list_insert(
-    struct SymbolTable *st,
-    char *name,
-    int scope_level,
-    struct ast_vtype *type,
-    bool is_param,
-    bool is_defined
-);
-bool sym_list_find(struct SymbolList *st, char *name);
-struct Symbol *sym_list_get(struct SymbolList *st, char *name);
-void sym_list_free(struct SymbolList *sl);
+void sym_table_init();
+void sym_table_enter();
+void sym_table_enter_fn(type_id ret_type);
+void sym_table_exit();
+void sym_table_exit_fn();
+void sym_table_teardown();
 
+struct sym_map *sym_map_init();
+void sym_map_teardown(struct sym_map *sm);
+struct sm_entry *sym_map_lookup(struct sym_map *sm, char *name);
+sym_id sym_map_insert(struct sym_map *sm, char *name, type_id type, locality_t loc, bool is_def);
+sym_id sym_map_insert_fn(struct sym_map *sm, char *name, type_id type, bool is_def);
 #endif

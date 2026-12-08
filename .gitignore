@@ -21,6 +21,9 @@ compile_commands.json
 *.swp
 *.swo
 
+#object files
+*.o
+
 # Operating system files
 .DS_Store
 .DS_Store?

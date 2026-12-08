@@ -12,13 +12,22 @@ static FILE *stream = NULL;
 static struct token_data *td_test;
 static struct token_history *th_test;
 FILE* mock_stream(){
-    return tmpfile();
+    FILE* res = tmpfile();
+    if(res == NULL){
+        perror("tmpfile");
+        exit(1);
+    }
+    return res;
 }
 
 void td_setup(){
     stream = mock_stream();
     token_stream_init(stream);
     td_test = calloc(1, sizeof(*td_test));
+    if(td_test == NULL){
+        perror("calloc");
+        exit(1);
+    }
 }
 
 void td_teardown(){

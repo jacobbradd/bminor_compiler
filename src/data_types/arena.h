@@ -10,14 +10,26 @@
 #define __ARENA_H
 #include <stddef.h>
 #include <stdint.h>
-struct mem_arena {
-    size_t used;
+
+struct mem_block {
     uint8_t *data;
+    size_t used;
+    size_t size;
+};
+
+struct mem_arena {
+    struct mem_block *blks;
+    size_t size;
+    size_t capacity;
+    void *last_off;
+    size_t last_alloc;
 };
 struct mem_arena *mem_arena_init();
 void *mem_arena_alloc(struct mem_arena *arena, size_t size);
+void *mem_arena_realloc(struct mem_arena *arena, void *buf, size_t size);
 void *mem_arena_calloc(struct mem_arena *arena, size_t number, size_t size);
 void mem_arena_free(struct mem_arena *arena);
+void mem_arena_teardown(struct mem_arena *arena);
 
 
 

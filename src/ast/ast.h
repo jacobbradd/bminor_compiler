@@ -27,18 +27,9 @@
 
 #include "ast_decls.h"
 #include "ast_stmts.h"
+#include "vtype.h"
 #include <stddef.h>
 /* enums */
-typedef enum {
-    VTYPE_BOOL,
-    VTYPE_INT,
-    VTYPE_CHAR,
-    VTYPE_STRING,
-    VTYPE_ARRAY,
-    VTYPE_FN,
-    VTYPE_VOID
-} vtype_kind_t;
-
 
 typedef enum { /*ordered by high-to-low operator precedence*/
     EXPR_ARR_ACCESS,
@@ -80,28 +71,16 @@ struct ast_decls;
 struct ast_stmt;
 struct ast_stmts;
 
-struct ast_vtype{
-    vtype_kind_t kind;
-    size_t arr_sz;
-    size_t arr_stride;
-    struct ast_vtype *subtype;
-    struct ast_param_list *args;
-};
-
-struct ast_param_list{
-    char *name;
-    struct ast_vtype *type;
-    struct ast_param_list *next;
-};
-
 
 struct ast_expr{
     expr_kind_t kind;
     struct ast_expr *left;
     struct ast_expr *right;
-    struct ast_vtype *type; /* typed AST filled later */
+    type_id type; /* typed AST filled later */
     union{
         char * name;
+        unsigned symbol_id; /* replaces name later */
+        char lit_char;
         int lit_int;
         char * lit_string;
     };
@@ -112,19 +91,6 @@ struct ast_expr{
 struct mem_arena;
 void ast_setup(struct mem_arena* _arena);
 void ast_teardown();
-
-/* ast_vtype */
-struct ast_vtype *create_ast_vtype_normal(vtype_kind_t kind);
-struct ast_vtype *create_ast_vtype_array(size_t arr_sz, struct ast_vtype *subtype);
-struct ast_vtype *create_ast_vtype_fn(struct ast_vtype *ret_vtype, struct ast_param_list *args);
-struct ast_vtype * ast_vtype_copy(struct ast_vtype *type);
-bool vtype_match(struct ast_vtype *type1, struct ast_vtype *type2);
-
-/* ast_param_list */
-struct ast_param_list *create_param_arg(
-    char *name,
-    struct ast_vtype *type
-);
 
 /* ast_expr */
 struct ast_expr *create_expr_op(

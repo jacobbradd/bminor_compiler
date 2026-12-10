@@ -11,7 +11,8 @@ Some initial changes:
 - Added a better token streamer for the parser.
 - Added a type registry; basically I intern types now and separated out the code gen logic. As a result, code gen is broken until I get to revamping that.
 - Similarly, I added a symbol registry for semantic analysis (now the "Symbol Table" stuff is like a uniqueness checker to decide whether to insert a new symbol, and all symbols are interned).
-- The parser is simplified. It compiles, but I have not written tests and it very likely is not yet working. The semantic analyser also compiles but it is not quite finished, in particular arrays are not handled correctly.
+- Added an ast printer; the command line option `-p` lets you see the output of the parser.
+- The parser and semantic analyser have been simplified. They appear to be working on my sample source code, but I have not yet written unit tests.
 
 ## B minor compiler
 
@@ -23,7 +24,6 @@ It currently compiles to GAS assembly targeting x86-64.
 This was a fun personal project done in March 2026. I followed the notes in ["Introduction to Compilers and Language Design"](https://dthain.github.io/books/compiler/), which gives an outline of the design of a compiler.
 Some parts of their notes are (much) more of an outline than others,
 particularly around the DAG and code generation part. 
-Optimisation is not discussed. 
 
 This may serve as a sort of reference (or inspiration) for fellow learners of compiler writing. 
 Otherwise, I wouldn't recommend using this for anything. I plan on writing a second one with all the lessons I learned from this project. I also plan on editing some notes I wrote during the project and putting them in the `notes` folder.

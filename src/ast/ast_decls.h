@@ -1,17 +1,32 @@
+/*
+ * ast_decls.h
+ * 
+ * Contains AST declarations as a list (as `decls`).
+ * Declarations may be variables or functions.
+ * Functions have different behaviour to variables, and have an argument list
+ * which needs to be populated via the `ast_alist` interface.
+ * The interface consists of simple constructors.
+ *
+ */
+
 #ifndef __AST_DECLS_H
 #define __AST_DECLS_H
 #include <stddef.h>
 #include "vtype_defs.h"
+#include "symbol_defs.h"
+
+struct mem_arena;
+void ast_decls_setup(struct mem_arena *_arena);
+void ast_decls_teardown();
 
 struct ast_expr;
 struct ast_stmts;
 
-/* TODO have to include parameters into ast_decl ..... */
-
+/* TODO think about moving this into ast_decl */
 struct ast_var{
     char *id;
     type_id type;
-    unsigned sym_id;    
+    unsigned sym_id; /* filled by sem_analyse */ 
 };
 
 struct ast_alist{
@@ -23,8 +38,7 @@ struct ast_alist{
 struct ast_decl{
     char *id;
     type_id type;
-    unsigned sym_id;
-    bool is_global;
+    unsigned sym_id; /* filled by sem_analyse */
     union{
         struct ast_expr *val;
         struct {
@@ -45,9 +59,12 @@ struct ast_alist *ast_alist_init();
 void ast_alist_push(struct ast_alist *al, char *id, type_id type);
 struct ast_var *ast_alist_get(struct ast_alist *al, size_t arg);
 
+/* should be called ast_decl_init() */
 struct ast_decl *reserve_decl();
+
 struct ast_decl *create_decl_nonfn(char *id, type_id type, struct ast_expr *val);
 void set_decl_nonfn(struct ast_decl *decl, char *id, type_id type, struct ast_expr *val);
+
 struct ast_decl *create_decl_fn(char *id, type_id type,
                 struct ast_alist *args, struct ast_stmts *code);
 void set_decl_fn(struct ast_decl *decl, char *id, type_id type, 

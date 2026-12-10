@@ -1,5 +1,4 @@
 #include "arena.h"
-#include "ast_internal.h"
 #include "ast.h"
 #include <assert.h>
 #include <string.h>
@@ -103,13 +102,17 @@ void ast_stmts_destroy(struct ast_stmts *stmts){
 }
 
 void ast_stmts_resize(struct ast_stmts *stmts){
+    assert(stmts != NULL);
+    size_t old_cap = stmts->capacity;
+    size_t new_cap = 2*old_cap;
+    size_t stmt_size = sizeof(*stmts->stmt_list);
     stmts->stmt_list = mem_arena_realloc(arena, stmts->stmt_list,
-        stmts->capacity * 2 * sizeof(*stmts->stmt_list));
+         old_cap * stmt_size, new_cap * stmt_size);
     if(stmts->stmt_list == NULL){
         perror("calloc");
         exit(1);
     }    
-    stmts->capacity *= 2;
+    stmts->capacity = new_cap;
 }
 
 

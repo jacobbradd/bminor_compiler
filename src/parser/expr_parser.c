@@ -11,9 +11,11 @@
 #include "token_stream.h"
 #include "parser.h"
 #include "debug_utilities.h"
+#include "scratch.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
+#include <assert.h>
 
 
 #define TOKEN_LBRACK_PREC 200
@@ -122,35 +124,61 @@ static const int expr_lbp[] = {
 
 extern void parser_fail_print(const char * err, ...);
 
+
+static struct ast_expr *expr_parse_lit_arr(){
+    /* { (expr,)* } */
+    advance_token(); /* { */
+    struct scr_sp *scratch = scratch_init();
+    while(peek_token() != TOKEN_RBRACE){
+        scratch_push(scratch, parse_expression(0));
+        if(peek_token() != TOKEN_COMMA){
+            break;
+        }
+        advance_token(); /* COMMA */
+    }
+    consume_token(TOKEN_RBRACE);
+    struct ast_expr *res = create_expr_lit_arr(scratch->size, scratch->list);
+    scratch_teardown(scratch);
+    return res;
+}
+
+
+static struct ast_expr *expr_parse_fn_call(struct ast_expr *name){
+    /* fn( (expr,)* ) */
+    advance_token(); /* ( */
+    struct scr_sp *scratch = scratch_init();
+    while(peek_token() != TOKEN_RPAREN){
+        scratch_push(scratch, parse_expression(0));
+        if(peek_token() != TOKEN_COMMA){
+            break;
+        }
+        advance_token(); /* COMMA */
+    }
+    consume_token(TOKEN_RPAREN);
+    struct ast_expr *res = create_expr_fn_call(name, scratch->size, scratch->list);
+    scratch_teardown(scratch);
+    return res;
+}
+
+/* == interface == */
+
 struct ast_expr *expr_nud(lex_token_t cur_token){
     if(cur_token == TOKEN_MINUS){
         advance_token(); /* - */
-        return create_expr_op(EXPR_NEGATION, parse_expression(expr_lbp[cur_token]-1), 0);
+        return create_expr_unop(UNOP_NEG, parse_expression(expr_lbp[cur_token]-1));
     }else if(cur_token == TOKEN_LOGNOT){
         advance_token(); /* ! */
-        return create_expr_op(EXPR_NOT, parse_expression(expr_lbp[cur_token]-1),0);
+        return create_expr_unop(UNOP_NOT, parse_expression(expr_lbp[cur_token]-1));
     }else if(cur_token == TOKEN_BITNOT){
         advance_token(); /* ~ */
-        return create_expr_op(EXPR_BITNOT, parse_expression(expr_lbp[cur_token]-1),0);
+        return create_expr_unop(UNOP_BITNOT, parse_expression(expr_lbp[cur_token]-1));
     }else if(cur_token == TOKEN_LPAREN){
         advance_token(); /* ( */
         auto res = parse_expression(0);
         consume_token(TOKEN_RPAREN);
         return res;
     }else if(cur_token == TOKEN_LBRACE){ /* array as an expression */
-        advance_token(); /* { */
-        struct ast_expr *arr_list = NULL;
-        struct ast_expr **tail = &arr_list;
-        while(peek_token() != TOKEN_RBRACE){
-            *tail = create_expr_arr_member(parse_expression(0));
-            tail = &(*tail)->right;
-            if(peek_token() != TOKEN_COMMA){
-                break;
-            }
-            advance_token(); /* COMMA */
-        }
-        consume_token(TOKEN_RBRACE);
-        return arr_list;
+        return expr_parse_lit_arr();
     }else{ /* nonud */
         parser_fail_print("Reached an unexpected ender %s in an expression. Don't do empty expressions.\n", token_to_string[cur_token]);
     }
@@ -166,88 +194,69 @@ struct ast_expr *expr_led(lex_token_t cur_token, struct ast_expr *left){
      */
     if(cur_token == TOKEN_PLUS){
         advance_token();
-        return create_expr_op(EXPR_PLUS, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_PLUS, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_MULTIPLY){
         advance_token();
-        return create_expr_op(EXPR_MULT, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_MULT, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_MINUS){
         advance_token();
-        return create_expr_op(EXPR_MINUS, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_MINUS, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_DIVIDE){
         advance_token();
-        return create_expr_op(EXPR_DIV, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_DIV, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_MOD){
         advance_token();
-        return create_expr_op(EXPR_MOD, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_MOD, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_BITAND){
         advance_token();
-        return create_expr_op(EXPR_BITAND, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_BITAND, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_BITXOR){
         advance_token();
-        return create_expr_op(EXPR_BITXOR, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_BITXOR, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_BITOR){
         advance_token();
-        return create_expr_op(EXPR_BITOR, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_BITOR, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_LOGAND){
         advance_token();
-        return create_expr_op(EXPR_AND, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_AND, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_LOGOR){
         advance_token();
-        return create_expr_op(EXPR_OR, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_OR, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_LESS){
         advance_token();
-        return create_expr_op(EXPR_LESS, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_LESS, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_LEQ){
         advance_token();
-        return create_expr_op(EXPR_LEQ, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_LEQ, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_GREATER){
         advance_token();
-        return create_expr_op(EXPR_GREATER, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_GRTR, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_GEQ){
         advance_token();
-        return create_expr_op(EXPR_GEQ, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_GEQ, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_EQUALITY){
         advance_token();
-        return create_expr_op(EXPR_EQUALITY, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_EQ, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_INEQUALITY){
         advance_token();
-        return create_expr_op(EXPR_INEQUALITY, left, parse_expression(expr_lbp[cur_token]));
+        return create_expr_binop(BINOP_NEQ, left, parse_expression(expr_lbp[cur_token]));
     }else if(cur_token == TOKEN_EQUALS){
         advance_token();
-        return create_expr_op(EXPR_ASSIGN, left, parse_expression(expr_lbp[cur_token]-1));
+        return create_expr_assign(left, parse_expression(expr_lbp[cur_token]-1));
     }else if(cur_token == TOKEN_INCREMENT){
         advance_token();
-        return create_expr_op(EXPR_INCREMENT, left,0);
+        return create_expr_unop(UNOP_INC, left);
     }else if(cur_token == TOKEN_DECREMENT){
         advance_token();
-        return create_expr_op(EXPR_DECREMENT, left,0);
+        return create_expr_unop(UNOP_DEC, left);
     }else if(cur_token == TOKEN_LPAREN){
-        if(left->kind != EXPR_NAME){
-            parser_fail_print("Operator %s not yet supported.\n", token_to_string[cur_token]);
-        }
-        // fn( (expr,)* )
-        advance_token();
-        struct ast_expr *arg_list = NULL;
-        struct ast_expr **tail = &arg_list;
-        while(peek_token() != TOKEN_RPAREN){
-            *tail = create_expr_fn_arg(parse_expression(0), 0);
-            tail = &(*tail)->right;
-            if(peek_token() != TOKEN_COMMA){
-                break;
-            }
-            advance_token(); /* COMMA */
-        }
-        consume_token(TOKEN_RPAREN); 
-        return create_expr_fn_call(left, arg_list);
+        return expr_parse_fn_call(left);
     }else if(cur_token == TOKEN_LBRACK){
-        if(left->kind != EXPR_NAME && left->kind != EXPR_ARR_ACCESS){
-            parser_fail_print("Operator %s not yet supported.\n", token_to_string[cur_token]);
-        }
         /* arr[index] */
-        advance_token(); /* LBRACK */
-        struct ast_expr *arr_acc = parse_expression(0);
+        advance_token(); /* [ */
+        struct ast_expr *arr_index = parse_expression(0);
         consume_token(TOKEN_RBRACK);
-        return create_expr_arr_access(arr_acc, left);
+        return create_expr_arr_access(arr_index, left);
     }
     /* noled */
     parser_fail_print("Operator %s not yet supported.\n", token_to_string[cur_token]);

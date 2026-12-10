@@ -9,7 +9,7 @@ static struct sym_registry *sreg = NULL;
 static struct mem_arena *arena = NULL; /* separate sreg arena */
 
 static inline sym_id cur_sid(){
-    return (sym_id) sreg->size - 1;
+    return (sym_id) sreg->size;
 }
 
 void sym_registry_init(){
@@ -29,7 +29,7 @@ void sym_registry_init(){
 
 
 bool sym_registry_is_initialised(){
-    return sreg != NULL;
+    return sreg != NULL && arena != NULL;
 }
 
 void sym_registry_teardown(){
@@ -40,7 +40,7 @@ void sym_registry_teardown(){
     arena = NULL;
 }
 
-void sym_registry_resize(){
+static void sym_registry_resize(){
     sreg->syms = realloc(sreg->syms, 2 * sreg->capacity * sizeof(*sreg->syms));
     if(sreg->syms == NULL){
         perror("realloc");
@@ -49,34 +49,34 @@ void sym_registry_resize(){
     sreg->capacity *= 2;
 }
 
-sym_id register_symbol(char* name, type_id type, locality_t loc){
+sym_id register_symbol(char *name, type_id type, locality_t loc){
     if(sreg->size == sreg->capacity){
         sym_registry_resize();
     }
     struct symbol *cur_slot = &sreg->syms[sreg->size];
-    cur_slot = mem_arena_calloc(arena, 1, sizeof(*cur_slot));
     cur_slot->name = name;
     cur_slot->type = type;
     cur_slot->loc = loc;
     sreg->size++;
-    return sreg->size - 1;
-}
-sym_id register_symbol_obj(struct symbol *sym){
-    /* in case symbols are allocated elsewhere */
-    if(sreg->size == sreg->capacity){
-        sym_registry_resize();
-    }
-    sreg->syms[sreg->size] = *sym;
-    sreg->size++;
-    return sreg->size - 1;
+    return sreg->size;
 }
 
 struct symbol *get_symbol(sym_id id){
-    assert(id > 0);
+    assert(id > 0 && id <= sreg->size);
     return &sreg->syms[id-1];
 }
 
+char *get_symbol_name(sym_id id){
+    assert(id > 0 && id <= sreg->size);
+    return sreg->syms[id-1].name;
+}
+
+type_id get_symbol_type(sym_id id){ 
+    assert(id > 0 && id <= sreg->size);
+    return sreg->syms[id-1].type;
+}
+
 locality_t get_symbol_loc(sym_id id){
-    assert(id > 0);
+    assert(id > 0 && id <= sreg->size);
     return sreg->syms[id-1].loc;
 }

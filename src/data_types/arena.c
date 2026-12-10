@@ -2,6 +2,8 @@
  * arena.c
  * TODO look at https://nullprogram.com/blog/2023/09/27/
  */
+ 
+ 
 #include "arena.h"
 #include <stdio.h>
 #include <string.h>
@@ -19,7 +21,7 @@
 #endif
 
 #ifndef _ARENA_BLKSZ
-#define _ARENA_BLKSZ (32*1024)
+#define _ARENA_BLKSZ (4 << 10)
 #endif 
 
 
@@ -27,16 +29,18 @@
 /* == helpers == */
 
 static inline struct mem_block *ma_last_blk(struct mem_arena *arena){
-    assert(arena->size > 0 && "ma_last_blk: zero arena size");
+    assert(arena != NULL && arena->size > 0);
     return &arena->blks[arena->size-1];
 }
 
 static inline void *ma_cur_offset(struct mem_arena *arena){
+    assert(arena != NULL && arena->size > 0);
     struct mem_block *cur = ma_last_blk(arena);
     return &cur->data[cur->used];
 }
 
 static void mem_arena_resize(struct mem_arena *arena){
+    assert(arena!= NULL && arena->size >= arena->capacity);
     size_t new_cap = arena->capacity ? 2 * arena->capacity : 2;
     arena->blks = realloc(arena->blks, new_cap * sizeof(*arena->blks));
     if(arena->blks == NULL){
@@ -57,6 +61,7 @@ static void ma_resize_last_blk(struct mem_arena *arena, size_t size){
 }
 
 static void mem_arena_new_blk(struct mem_arena *arena, size_t size){   
+    assert(arena != NULL);
     if(size < _ARENA_BLKSZ){
         size = _ARENA_BLKSZ;
     }
@@ -81,6 +86,7 @@ static void mem_arena_new_blk(struct mem_arena *arena, size_t size){
 }
 
 static void ma_teardown_blks(struct mem_arena *arena){
+    assert(arena != NULL);
     for(int blk = 0; blk < arena->size; blk++){
         if(arena->blks[blk].data != NULL){
             free(arena->blks[blk].data);
@@ -104,33 +110,41 @@ struct mem_arena *mem_arena_init(){
 }
 
 void *mem_arena_alloc(struct mem_arena *arena, size_t size){
+    assert(arena != NULL);
     _ARENA_ALIGN(size);
-    if(arena->size == 0 || size > _ARENA_BLKSZ || ma_last_blk(arena)->used > _ARENA_BLKSZ-size){
+    void *cur_off;
+    if(arena->size == 0 || size > _ARENA_BLKSZ 
+    || ma_last_blk(arena)->used > _ARENA_BLKSZ-size){
         mem_arena_new_blk(arena, size);
     }
+    cur_off = ma_cur_offset(arena);
     struct mem_block *cur_blk = ma_last_blk(arena);
-    void *cur_off = ma_cur_offset(arena);
     cur_blk->used += size;
     arena->last_off = cur_off;
     arena->last_alloc = size;
     return cur_off;
 }
 
-void *mem_arena_realloc(struct mem_arena *arena, void *buf, size_t size){
-    _ARENA_ALIGN(size);
+/* TODO either don't realloc at all, or add metadata for old_alloc */
+void *mem_arena_realloc(struct mem_arena *arena, void *buf, size_t old_alloc, size_t new_alloc){
+    assert(arena != NULL);
+    _ARENA_ALIGN(old_alloc);
+    _ARENA_ALIGN(new_alloc);
     if(buf == NULL){
-        return mem_arena_alloc(arena, size);
+        return mem_arena_alloc(arena, new_alloc);
     }
     struct mem_block *cur_blk = ma_last_blk(arena);
     /* try to reuse data or else reserve new */
     assert(cur_blk->used >= arena->last_alloc);
-    if(arena->last_off == buf && cur_blk->used - arena->last_alloc + size <= cur_blk->size){
-        cur_blk->used = cur_blk->used - arena->last_alloc + size;
-        arena->last_alloc = size;
+    if(arena->last_off == buf && cur_blk->used - arena->last_alloc + new_alloc <= cur_blk->size){
+        cur_blk->used = cur_blk->used - arena->last_alloc + new_alloc;
+        arena->last_alloc = new_alloc;
         return buf;
     }
-    size_t old_alloc = arena->last_alloc;
-    void *res = mem_arena_alloc(arena, size);
+    if(new_alloc <= old_alloc){
+        return buf;
+    }
+    void *res = mem_arena_alloc(arena, new_alloc);
     if(res == NULL){
         return NULL;
     }

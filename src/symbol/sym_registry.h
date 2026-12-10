@@ -24,9 +24,10 @@ void sym_registry_init();
 bool sym_registry_is_initialised();
 void sym_registry_teardown();
 
-sym_id register_symbol(char* name, type_id type, locality_t loc);
-sym_id register_symbol_obj(struct symbol *sym);
+sym_id register_symbol(char *name, type_id type, locality_t loc);
 struct symbol *get_symbol(sym_id id);
+char *get_symbol_name(sym_id id);
+type_id get_symbol_type(sym_id id);
 locality_t get_symbol_loc(sym_id id);
 
 #endif

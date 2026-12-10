@@ -12,33 +12,38 @@
  */
  
 static struct type_map *tlookup = NULL;
-static type_id cur_tid = 1;
 
 struct type_map{
     type_id *id_map;
     size_t size;
     size_t capacity;
 };
+
 void type_map_init();
 void type_map_teardown();
 type_id type_map_insert(struct type_registry *reg, struct vtype *ty);
-/* ====== type_registry ====== */
 
+/* ====== type_registry ====== */
 
 struct type_registry *tyr_init(){
     struct type_registry *reg = calloc(1, sizeof(*reg));
     reg->tylist = calloc(512, sizeof(*reg->tylist));
+    if(reg->tylist == NULL){
+        perror("calloc");
+        exit(1);
+    }
     reg->capacity = 512;
-    reg->size = 7; /* primitives */
-    reg->tylist[0].prim = VTYPE_VOID;
-    reg->tylist[1].prim = VTYPE_BOOL;
-    reg->tylist[2].prim = VTYPE_INT;
-    reg->tylist[3].prim = VTYPE_CHAR;
-    reg->tylist[4].prim = VTYPE_STRING;
-    reg->tylist[5].prim = VTYPE_ARR;
-    reg->tylist[6].prim = VTYPE_FN;
+    reg->size = 9; /* primitives */
+    reg->tylist[0].prim = VTYPE_ERROR;
+    reg->tylist[1].prim = VTYPE_VOID;
+    reg->tylist[2].prim = VTYPE_BOOL;
+    reg->tylist[3].prim = VTYPE_INT;
+    reg->tylist[4].prim = VTYPE_CHAR;
+    reg->tylist[5].prim = VTYPE_STRING;
+    reg->tylist[6].prim = VTYPE_ARR;
+    reg->tylist[7].prim = VTYPE_FN;
+    reg->tylist[8].prim = VTYPE_EMPTY_ARR;
     type_map_init();
-    cur_tid = 8;
     return reg;
 }
 void tyr_teardown(struct type_registry *reg){
@@ -49,6 +54,10 @@ void tyr_teardown(struct type_registry *reg){
 }
 void tyr_resize(struct type_registry *reg){
     reg->tylist = realloc(reg->tylist, 2*reg->capacity * sizeof(*reg->tylist));
+    if(reg->tylist == NULL){
+        perror("realloc");
+        exit(1);
+    }
     reg->capacity *= 2;
 }
 
@@ -79,7 +88,7 @@ type_id register_type_fn(struct type_registry *reg, struct arg_list *args, type_
     /* use reg->tylist for scratch space */
     struct vtype *cur_slot = &(reg->tylist[reg->size]);
     cur_slot->prim = VTYPE_FN;
-    cur_slot->fn.args = *args;
+    cur_slot->fn.args = args;
     cur_slot->fn.ret = ret;
     type_id res = type_map_insert(reg, cur_slot); 
     if(res == VTYPE_INVALID){
@@ -111,14 +120,16 @@ uint32_t hash_combine(uint32_t h1, uint32_t h2){
 }
 
 uint32_t hash_args(struct arg_list *args){
+    assert(args != NULL);
 	if(args->size == 0){
 		return 0;
 	}	
 	return hash_fn(args->list, args->size * sizeof(*args->list));
 }
 uint32_t hash_type(struct vtype *ty){
+    assert(ty != NULL);
     if(ty->prim == VTYPE_FN){
-		uint32_t h = hash_args(&ty->fn.args);
+		uint32_t h = hash_args(ty->fn.args);
         h = hash_combine(ty->fn.ret, h);
 		return hash_combine(ty->prim, h);
     }else if(ty->prim == VTYPE_ARR){
@@ -129,6 +140,7 @@ uint32_t hash_type(struct vtype *ty){
 }
 
 uint32_t lookup_type(struct vtype *ty){
+    assert(ty != NULL);
     return hash_type(ty) & (tlookup->capacity-1);
 }
 
@@ -145,9 +157,14 @@ void type_map_teardown(){
     tlookup = NULL;
 }
 void type_map_resize(struct type_registry *reg){
+    assert(reg != NULL);
     free(tlookup->id_map); 
     tlookup->capacity *= 2;
     tlookup->id_map = calloc(tlookup->capacity, sizeof(*tlookup->id_map));
+    if(tlookup->id_map == NULL){
+        perror("calloc");
+        exit(1);
+    }
     for(type_id id = 0; id < reg->size; id++){
         uint32_t cur = lookup_type(tyr_get(reg, id));
         while(tlookup->id_map[cur]){
@@ -158,6 +175,7 @@ void type_map_resize(struct type_registry *reg){
 }
 
 type_id type_map_insert(struct type_registry *reg, struct vtype *ty){
+    assert(reg != NULL && ty != NULL);
     if(tlookup->size == tlookup->capacity){
         type_map_resize(reg);
     }
@@ -169,12 +187,10 @@ type_id type_map_insert(struct type_registry *reg, struct vtype *ty){
         }
         id_search++;
     }
-    tlookup->id_map[cur] = cur_tid;
-    tlookup->size++;
-    cur_tid++;
     reg->size++;
-    return cur_tid-1;
-    
+    tlookup->id_map[cur] = reg->size;
+    tlookup->size++;
+    return reg->size;
 }
 
 

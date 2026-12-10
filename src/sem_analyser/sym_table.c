@@ -11,17 +11,32 @@
 #include <string.h>
 #include <assert.h>
 #include <stdbool.h>
-#include "ast.h"
 
 #include "sym_table.h"
 #include "sym_registry.h"
 #include "symbol.h"
 #include "symbol_defs.h"
+#include "debug_utilities.h"
 
 
 static struct sym_table *table = NULL;
-static type_id cur_fn_ret;
 
+
+/* ====== sym_table ====== */
+
+
+static void sym_table_resize(){
+	assert(table->stack->capacity <= 1024);
+	table->stack = realloc(table->stack, 2*table->capacity*sizeof(*table->stack));
+	if(table->stack == NULL){
+		perror("calloc");
+		exit(1);
+	}
+	table->capacity *= 2;
+}
+
+
+/* == interface == */
 
 void sym_table_init(){
     assert(sym_registry_is_initialised());
@@ -35,7 +50,6 @@ void sym_table_init(){
 		perror("calloc");
 		exit(1);
 	}
-    cur_fn_ret = VTYPE_INVALID;
 	table->capacity = 8;
 	sym_table_enter();
 }
@@ -49,16 +63,6 @@ void sym_table_teardown(){
 	table = NULL;
 }
 
-
-static void sym_table_resize(){
-	assert(table->stack->capacity <= 1024);
-	table->stack = realloc(table->stack, 2*table->capacity*sizeof(*table->stack));
-	if(table->stack == NULL){
-		perror("calloc");
-		exit(1);
-	}
-	table->capacity *= 2;
-}
 
 void sym_table_enter(){
 	if(table->size == table->capacity){
@@ -78,7 +82,7 @@ void sym_table_enter(){
 
 void sym_table_enter_fn(type_id ret_type){ 
 	sym_table_enter();
-    cur_fn_ret = ret_type;    
+    table->cur_fn_ret = ret_type;    
 }
 
 void sym_table_exit(){
@@ -114,6 +118,10 @@ struct sym_lres sym_table_lookup(char *name){
         scope--;
 		struct sm_entry *res = sym_map_lookup(&table->stack[scope], name);
 		if(res != NULL){
+            /*
+            printf("Symbol %u found:(\nname:%s\ntype:", res->id, res->name);
+            print_ast_type(get_symbol_type(res->id), stdout);
+            printf(") endsymb \n");*/
 			return (struct sym_lres) {res->id, scope, res->is_defined};
 		}
 	}

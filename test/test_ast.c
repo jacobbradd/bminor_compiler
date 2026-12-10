@@ -3,7 +3,8 @@
  * test_ast.c
  * This just tests that ast_stmts and ast_decls are done right,
  * because the rest are quite boring constructors.
- * TODO make vtype and memory tests because these are completely new
+ * TODO make vtype tests because these are completely new
+ * TODO test the alist stuff which is new
  */
 
 

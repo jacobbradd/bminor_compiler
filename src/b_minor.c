@@ -41,16 +41,22 @@
 #include "ast.h"
 #include "arena.h"
 #include "parser.h"
+#include "vtype.h"
 #include "sem_analyser.h"
 #include "sym_registry.h"
+#include "debug_utilities.h"
 
 #define DEBUGBM(...) if(verbose){printf(__VA_ARGS__);}
 
 /* for now: memory for ast is handled with an arena */
 static struct mem_arena *arena = NULL; 
-
+static struct ast_decls *program_ast = NULL;
 /* a little pointless since it all gets free'd anyway, but experimenting with atexit() */
 void cleanup(){
+    if(program_ast != NULL){
+        ast_decls_destroy(program_ast);
+        program_ast = NULL;
+    }
     if(arena != NULL){
         mem_arena_free(arena);
         arena = NULL;
@@ -60,16 +66,20 @@ void cleanup(){
 int main(int argc, char **argv){
     bool verbose = false;
     bool lex_verbose = false;
+    bool parser_verbose = false;
     int c;
     char output_filename[101] = "compiled.s";
     char *input_filename = NULL;
-    while((c = getopt(argc, argv, "lvo:")) != -1){
+    while((c = getopt(argc, argv, "plvo:")) != -1){
         switch(c){
             case 'l':
                 lex_verbose = true;
                 break;
             case 'v':
                 verbose = true;
+                break;
+            case 'p':
+                parser_verbose = true;
                 break;
             case 'o':
                 if(strlen(optarg) > 100){
@@ -114,7 +124,7 @@ int main(int argc, char **argv){
     arena = mem_arena_init();
     atexit(cleanup);
     ast_setup(arena);
-    struct type_registry *tyr = vtype_init();
+    vtype_init();
     
     FILE *lexed_file = fopen(lexed_filename, "r");
     if(lexed_file == NULL){
@@ -122,16 +132,19 @@ int main(int argc, char **argv){
         exit(1);
     }
     
-    struct ast_decls *program_ast = parse_program(lexed_file);
+    program_ast = parse_program(lexed_file);
     fclose(lexed_file);
     if(remove(lexed_filename) != 0){
         perror("remove");
         exit(1);
     }
     DEBUGBM("Parsed succesfully.\n");
+    if(parser_verbose){
+        print_ast_decls(program_ast, stdout);
+    }
     /* semantic analysis  */
     sym_registry_init();
-    sem_analyse(program_ast, tyr);
+    sem_analyse(program_ast);
     DEBUGBM("Passed type-checking.\n");
     
     /* control flow ( :( ) 

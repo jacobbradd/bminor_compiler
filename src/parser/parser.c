@@ -18,6 +18,8 @@
 #include "parser.h"
 #include "debug_utilities.h"
 #include "ast.h"
+#include "vtype.h"
+#include "scratch.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdarg.h>
@@ -40,6 +42,7 @@ struct ast_stmts *parse_code_block(){
         struct ast_stmt *stmt = parse_statement();
         ast_stmts_push(code, stmt);
     }
+    advance_token(); /* } */
     return code;
 }
 
@@ -64,30 +67,12 @@ void parse_fn_init_decl(struct ast_decl *decl, char* var_id, type_id type, struc
             parser_fail_print("Error: Empty code for non-void type.\n");
         }
     }
-    consume_token(TOKEN_RBRACE);
     set_decl_fn(decl, var_id, type, args, code);
-}
-
-void parse_arr_init_decl(struct ast_decl *decl, char* var_id, type_id type){
-    /* { [expr,]* } */
-    consume_token(TOKEN_LBRACE);
-    struct ast_expr *arr_list = NULL;
-    struct ast_expr **tail = &arr_list;
-    while(peek_token() != TOKEN_RBRACE){
-        *tail = create_expr_arr_member(parse_expression(0));
-        tail = &(*tail)->right;
-        if(peek_token() != TOKEN_COMMA){
-            break;
-        }
-        advance_token(); /* COMMA - note trailing commas are allowed*/
-    }
-    consume_token(TOKEN_RBRACE);
-    set_decl_nonfn(decl, var_id, type, arr_list);
 }
 
 void parse_decl(struct ast_decl *decl){
     /* id: type [= value]; */    
-    char* var_id = get_token_text();
+    char *var_id = get_token_text();
     consume_token(TOKEN_ID);
     consume_token(TOKEN_COLON);
     type_id type;
@@ -106,9 +91,6 @@ void parse_decl(struct ast_decl *decl){
         advance_token(); /* EQUALS */
         if(is_fn){
             parse_fn_init_decl(decl, var_id, type, args);
-        } else if(vtype_is_arr(type)) {
-            parse_arr_init_decl(decl, var_id, type);
-            consume_token(TOKEN_SEMICOLON);
         } else {
             struct ast_expr *expr = parse_expression(0);
             set_decl_nonfn(decl, var_id, type,  expr);
@@ -195,7 +177,6 @@ struct ast_stmt *parse_statement(){
         case TOKEN_LBRACE:
             struct ast_stmts *code = parse_code_block();
             res = create_stmt_blck(code);
-            advance_token(); /* RBRACE */
             break;
         case TOKEN_LIT_INT:
         case TOKEN_LIT_CHAR:

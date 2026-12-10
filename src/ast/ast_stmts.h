@@ -1,6 +1,21 @@
+/*
+ * ast_stmts.h
+ * 
+ * Contains AST statements including code blocks (as `stmts`).
+ * Statements can be many things, including local declarations or expressions.
+ * The interface consists of simple constructors.
+ * TODO make `stmts` not a dynamic array; you just copy a list created elsewhere.
+ * That said, I'll keep the linked list interface for now.
+ */
+ 
 #ifndef __AST_STMTS_H
 #define __AST_STMTS_H
 #include <stddef.h>
+
+struct mem_arena;
+void ast_stmts_setup(struct mem_arena *_arena);
+void ast_stmts_teardown();
+
 
 struct ast_decl;
 struct ast_expr;
@@ -9,8 +24,8 @@ typedef enum {
     STMT_DECL,
     STMT_EXPR,
     STMT_IFELSE,
-    STMT_BLOCK,
     STMT_FOR,
+    STMT_BLOCK,
     STMT_RETURN,
     STMT_PRINT
 } stmt_kind_t;
@@ -19,6 +34,7 @@ struct ast_stmt{
     stmt_kind_t kind;
     union{
         struct ast_decl *decl;
+        struct ast_expr *expr;
         struct {
             struct ast_expr *condn;
             struct ast_stmt *true_code;
@@ -31,9 +47,8 @@ struct ast_stmt{
             struct ast_stmt *code;
         } forst;
         struct ast_stmts *code_block;
-        struct ast_expr *expr;
-        struct ast_expr *print_expr;
-        struct ast_expr *ret_expr;      
+        struct ast_expr *ret_expr;  
+        struct ast_expr *print_expr;    
     };
 };
 

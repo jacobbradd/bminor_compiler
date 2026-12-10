@@ -2,10 +2,9 @@
  * sem_analyser.c
  *
  * This performs (somewhat strict) type-checking on the ast.
- * Only thing it doesn't check is array bounds, due to the fact that it would require evaluation
- * TODO I've messed up array assignment bound checks. Maybe just don't let it not be equal.
+ * Array bounds are the only finicky thing I think; now they're checked exactly.
  *
- *
+ * TODO handle empty arrays. I think it'll be easiest to just have a VTYPE_EMPTY_ARR
  *
  */
 
@@ -22,21 +21,16 @@
 #include "symbol.h"
 #include "sym_registry.h"
 #include "debug_utilities.h"
-#include "type_registry.h"
-
-/* TODO remove this */
-static struct type_registry *reg = NULL;
+#include "vtype.h"
 
 static void sem_analyse_stmts(struct ast_stmts *stmts);
 static void sem_analyse_stmt(struct ast_stmt *stmt);
 static void sem_analyse_decl(struct ast_decl *decl);
 
 
-void sem_analyse(struct ast_decls *ast, struct type_registry *_reg){  
-    assert(ast != NULL && _reg != NULL);
-    reg = _reg;
+void sem_analyse(struct ast_decls *ast){  
+    assert(ast != NULL);
     sym_table_init();
-    sem_analyser_expr_setup(reg);
     
     ast_decls_reset(ast);
     for(struct ast_decl *decl; (decl = ast_decls_get(ast)); ast_decls_next(ast)){
@@ -45,19 +39,16 @@ void sem_analyse(struct ast_decls *ast, struct type_registry *_reg){
     assert(sym_table_is_global_scope());
     /* TODO check if any function or variable hasn't been defined */
     /* could do it in map teardown? would have to track keys */
-    sem_analyser_expr_teardown();
     sym_table_teardown();
-    reg = NULL;
 }
 
 void sem_analyse_fn_decl_defn(struct ast_decl *decl){  
-    assert(decl != NULL);
-    sym_table_enter(); /* Enter function scope */
-    
+    assert(decl != NULL && vtype_is_fn(decl->type));
+    sym_table_enter_fn(get_type_fn_ret(decl->type));
     struct ast_alist *args = decl->fn.args;
-    for(size_t arg = 0; arg < args->capacity; arg++){
+    for(size_t arg = 0; arg < args->size; arg++){
         struct ast_var *cur_arg = ast_alist_get(args, arg);
-        /* Should check no duplicate names.*/
+        /* Check no duplicate names.*/
         char *arg_name = cur_arg->id;
         if(sym_table_has_in_top(arg_name)){
             sem_fail_print("Used same function arg name twice.");
@@ -65,7 +56,7 @@ void sem_analyse_fn_decl_defn(struct ast_decl *decl){
         cur_arg->sym_id = sym_table_insert_arg(arg_name, cur_arg->type);
     }
     sem_analyse_stmts(decl->fn.code);    
-    sym_table_exit(); /* Exit function scope */
+    sym_table_exit_fn();
 }
 
 void sem_analyse_fn_decl(struct ast_decl *decl){  
@@ -78,7 +69,6 @@ void sem_analyse_fn_decl(struct ast_decl *decl){
     bool is_defined = ast_decl_is_defined(decl);
     if(!is_symbol(found.id)){
         decl->sym_id = sym_table_insert_fn(decl->id, decl->type, is_defined);
-        decl->is_global = true;
         if(is_defined){
             sem_analyse_fn_decl_defn(decl);
         }
@@ -97,11 +87,17 @@ void sem_analyse_fn_decl(struct ast_decl *decl){
         sem_fail_print("Function %s signature doesn't match declaration.", decl->id);
         return;
     }
-    decl->sym_id = sym_table_insert_fn(decl->id, decl->type, true);   
-    decl->is_global = true;
+    decl->sym_id = sym_table_insert_fn(decl->id, decl->type, true);
     sem_analyse_fn_decl_defn(decl);
 }
 
+bool can_assign(type_id dt, type_id et){
+    if(get_type_prim(dt) == VTYPE_ARR && get_type_arr_size(dt) == 0
+        && et == VTYPE_EMPTY_ARR){
+            return true;
+    }
+    return dt == et;
+}
 
 void sem_analyse_decl(struct ast_decl *decl){     
     assert(decl != NULL);
@@ -121,11 +117,14 @@ void sem_analyse_decl(struct ast_decl *decl){
     sym_table_insert(name, type, false);
     if(is_def){
         type_id t = sem_analyse_expr(decl->val);
-        /* type checking */
-        if(type != t){
+        /* type checking - note it checks exact array bounds for arrays*/
+        if(t != VTYPE_ERROR && !can_assign(type, t)){
             /* todo add debug data */
             sem_fail_print("Initialization value doesn't match type for %s.", decl->id);
-
+        }
+        /* TODO make upgrades all over so I can do auto keyword */
+        if(t == VTYPE_EMPTY_ARR){
+            decl->val->type = type;
         }
         sym_table_insert(name, type, true);
    }
@@ -167,7 +166,7 @@ void sem_analyse_stmt(struct ast_stmt *stmt){
         }
         if(stmt->forst.condn){
             type_id t = sem_analyse_expr(stmt->forst.condn);
-            if(vtype_prim(tyr_get(reg, t)) != VTYPE_BOOL){
+            if(vtype_prim(get_type(t)) != VTYPE_BOOL){
                 sem_fail_print("For loop middle expression is not a boolean.");
             }
         }

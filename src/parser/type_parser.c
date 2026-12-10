@@ -1,5 +1,6 @@
 #include "token_stream.h"
 #include "parser.h"
+#include "vtype.h"
 #include "debug_utilities.h"
 #include "ast.h"
 #include <stdio.h>
@@ -28,8 +29,8 @@ type_id parse_type_fn(struct ast_alist *decl_args){
     consume_token(TOKEN_LPAREN);
     struct arg_list *args = arg_list_init();
     while(peek_token() != TOKEN_RPAREN){
-        consume_token(TOKEN_ID);
         char* arg_id = get_token_text();
+        consume_token(TOKEN_ID);
         consume_token(TOKEN_COLON);
         type_id arg_type = parse_type();
         arg_list_push(args, arg_type);

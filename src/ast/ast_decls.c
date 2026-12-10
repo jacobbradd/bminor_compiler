@@ -1,6 +1,6 @@
 #include "arena.h"
 #include "ast.h"
-#include "ast_internal.h"
+#include "vtype.h"
 #include <assert.h>
 #include <string.h>
 #include <stdio.h>
@@ -26,9 +26,13 @@ struct ast_alist *ast_alist_init(){
     return res;
 }
 
-static void ast_alist_resize(struct ast_alist *al){
-    size_t new_cap = al->capacity > 0 ? 2 * al->capacity : 4; 
-    al->list = mem_arena_realloc(arena, al->list, new_cap * sizeof(*al->list));
+static void ast_alist_resize(struct ast_alist *al){    
+    assert(al != NULL);
+    size_t old_cap = al->capacity;
+    size_t new_cap = old_cap > 0 ? 2*old_cap : 4; 
+    size_t var_size = sizeof(*al->list);
+    al->list = mem_arena_realloc(arena, al->list, 
+        old_cap*var_size, new_cap*var_size);
     al->capacity = new_cap;
 }
 

@@ -8,6 +8,5 @@ void sem_fail_print(const char * err, ...){
     fprintf(stderr, "Semantic fail: ");
     vfprintf(stderr, err, args);
     fprintf(stderr, "\n");
-    exit(1);
 }
 

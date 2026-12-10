@@ -1,59 +1,88 @@
 #include "ast.h"
 #include <stdio.h>
-char expr_to_string[30][5] = {
-    "","","++","--","!","~","-","*","%","/","+","-","<",">","<=",">=","==","!=","&","^", "|","&&","||",
-    "="
+#include <stdbool.h>
+#include <assert.h>
+static const char binop_to_string[][3] = {
+    "*","%","/","+","-", "<",">","<=",">=","==","!=",
+    "&","^","|", "&&", "||"
+};
+static const char unop_to_string[][3] = {
+    "++","--", "!", "~", "-"
 };
 
-void print_ast_expr(struct ast_expr *expr, bool to_error){
-    auto f = stdout;
-    if(to_error) f = stderr;
+
+void print_ast_expr(struct ast_expr *expr, FILE *f){
+    assert(expr != NULL && f != NULL);
     switch(expr->kind){
-        case EXPR_ARR_MEMBER:
-            return; //TODO I've forgotten how I made this one
-        case EXPR_ARR_ACCESS:
-            fprintf(f, "[");
-            print_ast_expr(expr->left, to_error);
-            fprintf(f, "]");
+        case EXPR_UNOP:
+            fprintf(f, "%s", unop_to_string[expr->unop.op]);
+            fflush(f);
+            print_ast_expr(expr->unop.arg, f);
             return;
-        case EXPR_FN_CALL:
-            if(expr->left) print_ast_expr(expr->left, to_error);
-            fprintf(f, "(");
-            if(expr->right) print_ast_expr(expr->right, to_error);
-            fprintf(f, ")");
+        case EXPR_BINOP:
+            print_ast_expr(expr->binop.left, f);
+            fprintf(f, "%s", binop_to_string[expr->binop.op]);
+            fflush(f);
+            print_ast_expr(expr->binop.right, f);
             return;
-        case EXPR_FN_ARG:
-            print_ast_expr(expr->left, to_error);
-            if(expr->right){
-                fprintf(f, ",");
-                print_ast_expr(expr->right, to_error);
-            }
+        case EXPR_ASSIGN:
+            print_ast_expr(expr->assign.lvalue, f);
+            fprintf(f, "=");
+            fflush(f);
+            print_ast_expr(expr->assign.rvalue, f);
             return;
         case EXPR_NAME:
-            fprintf(f, "%s", expr->name);
+            fprintf(f, "%s", expr->varname.name);
+            fflush(f);
+            return;
+        case EXPR_FN_CALL:
+            assert(expr->fn_call.name != NULL);
+            print_ast_expr(expr->fn_call.name, f);
+            fprintf(f, "(");
+            fflush(f);
+            for(int i = 0; i < expr->fn_call.nargs; i++){
+                print_ast_expr(expr->fn_call.args[i], f);
+                fprintf(f, ",");
+                fflush(f);
+            }
+            fprintf(f, ")");
+            fflush(f);
+            return;
+        case EXPR_ARR_ACC:
+            print_ast_expr(expr->arr_acc.arr, f);
+            fprintf(f, "[");
+            fflush(f);
+            print_ast_expr(expr->arr_acc.index, f);
+            fprintf(f, "]");
+            fflush(f);
             return;
         case EXPR_LIT_BOOL:
-            fprintf(f, "%s", expr->lit_int ? "true" : "false");
+            fprintf(f, "%s", expr->lit_bool ? "true" : "false");
+            fflush(f);
             return;
         case EXPR_LIT_INT:
             fprintf(f, "%i", expr->lit_int);
+            fflush(f);
             return;
         case EXPR_LIT_CHAR:
-            fprintf(f, "%c", expr->lit_int);
+            fprintf(f, "\'%c\'", expr->lit_char);
+            fflush(f);
             return;
-        case EXPR_LIT_STRING:
-            fprintf(f, "%s", expr->lit_string);
+        case EXPR_LIT_STR:
+            fprintf(f, "\"%s\"", expr->lit_string);
+            fflush(f);
             return;
-        case EXPR_NOT:
-        case EXPR_BITNOT:
-        case EXPR_NEGATION:
-            fprintf(f, "%s", expr_to_string[expr->kind]);
-            if(expr->left) print_ast_expr(expr->left, to_error);
+        case EXPR_LIT_ARR:
+            fprintf(f, "{");
+            fflush(f);
+            for(int i = 0; i < expr->lit_arr.size; i++){
+                print_ast_expr(expr->lit_arr.membs[i], f);
+                fprintf(f, ",");
+                fflush(f);
+            }
+            fprintf(f, "}");
+            fflush(f);
             return;
-        default:
-            if(expr->left) print_ast_expr(expr->left, to_error);
-            fprintf(f, "%s", expr_to_string[expr->kind]);
-            if(expr->right) print_ast_expr(expr->right, to_error);
-            return;
+            
     }
 }
